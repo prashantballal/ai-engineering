@@ -5,15 +5,35 @@ Hands-on work for the IterForge **AI Engineer** training program. It has four ph
 | Phase | Theme | Status | Start here |
 |---|---|---|---|
 | 1 | Workflow orchestration with LangGraph: deterministic routing, a local LLM behind LiteLLM, SSE streaming, guardrails | ✅ complete (one live check is yours to run: [closing the live proxy check](docs/phase-1/BUILD-GUIDE.md#closing-the-live-proxy-check)) | [docs/phase-1/BUILD-GUIDE.md](docs/phase-1/BUILD-GUIDE.md) |
-| 2 | (not started) | — | — |
-| 3 | (not started) | — | — |
-| 4 | (not started) | — | — |
+| 2 | Applied vector search: chunking, embeddings, pgvector, two-stage retrieval with rerank, a Java (Spring Boot) port | ✅ built and validated (hit@1 10/10). pgvector path unit-tested only: no Docker on the build machine | [BUILD-GUIDE.md](docs/phase-2/BUILD-GUIDE.md) · [walkthrough](docs/phase-2/walkthrough.md) · [RETRIEVAL_NOTES.md](docs/phase-2/RETRIEVAL_NOTES.md) |
+| 3 | Agentic systems: a tool-using agent (search as a tool, clarifying questions), multi-turn, streaming chat UI | ✅ built, checked live with `qwen3:4b-instruct` (16/16 expected decisions) | [BUILD-GUIDE.md](docs/phase-3/BUILD-GUIDE.md) · [walkthrough](docs/phase-3/WALKTHROUGH.md) · [retro](docs/phase-3/RETRO.md) |
+| 4 | Observability: structlog JSON logs correlated by request id across services, Langfuse tracing of every node, tool call and decision | ✅ built. Logs verified live across 3 services; traces verified with an in-memory exporter (Langfuse UI needs Docker) | [BUILD-GUIDE.md](docs/phase-4/BUILD-GUIDE.md) · [walkthrough](docs/phase-4/WALKTHROUGH.md) · [retro](docs/phase-4/RETRO.md) |
+
+**Study aid:** [cheatsheet.md](cheatsheet.md) covers everything to understand across Phases 0–4.
+**Run each phase, step by step:**
+
+| Phase | macOS | Windows |
+|---|---|---|
+| 1 | [RUN-ON-MAC](docs/phase-1/RUN-ON-MAC.md) | [RUN-ON-WINDOWS](docs/phase-1/RUN-ON-WINDOWS.md) |
+| 2 | [RUN-ON-MAC](docs/phase-2/RUN-ON-MAC.md) | [RUN-ON-WINDOWS](docs/phase-2/RUN-ON-WINDOWS.md) |
+| 3 | [RUN-ON-MAC](docs/phase-3/RUN-ON-MAC.md) | [RUN-ON-WINDOWS](docs/phase-3/RUN-ON-WINDOWS.md) |
+| 4 | [RUN-ON-MAC](docs/phase-4/RUN-ON-MAC.md) | [RUN-ON-WINDOWS](docs/phase-4/RUN-ON-WINDOWS.md) |
+
+The quick version for Phases 2–4 together: [docs/RUN-PHASES-2-4.md](docs/RUN-PHASES-2-4.md). Design specs per phase: [docs/superpowers/specs/](docs/superpowers/specs/). Learning links: [RESOURCES.md](RESOURCES.md).
 
 ## Where things live
 
 | Path | What it is |
 |---|---|
-| [trailmate-workflow/](trailmate-workflow/) | **The Phase 1 service.** FastAPI + LangGraph. Its README has every step to run it. |
+| [trailmate-workflow/](trailmate-workflow/) | **The Phase 1 service.** FastAPI + LangGraph. Its README has every step to run it. (Phase 4 added logging and tracing to it.) |
+| [trailmate-embedder/](trailmate-embedder/) | Phase 2: `/embed` and `/rerank` (sentence-transformers) |
+| [trailmate-ingest/](trailmate-ingest/) | Phase 2: trail markdown → chunks → vectors → pgvector or a JSONL index |
+| [trailmate-search/](trailmate-search/) | Phase 2: `POST /search`, two-stage retrieval, and the evaluation harness |
+| [trailmate-search-java/](trailmate-search-java/) | Phase 2: the same `/search` contract in Spring Boot + JPA + Feign |
+| [trailmate-agent/](trailmate-agent/) | Phase 3: the tool-using agent and its chat UI |
+| [trailmate-observability/](trailmate-observability/) | Phase 4: shared logging, request-id middleware, and Langfuse tracing |
+| [infra/](infra/) | docker-compose for pgvector (Phase 2) and Langfuse (Phase 4). Every secret is a `${VAR}` generated locally |
+| [data/phase-2/](data/phase-2/) | The 16 sample trails, test queries, and the chunking guide |
 | [docs/phase-1/BUILD-GUIDE.md](docs/phase-1/BUILD-GUIDE.md) | **The learning guide.** What was built, step by step and day by day, with concepts, decisions, exercises, and self-check questions. |
 | [docs/phase-1/RUN-ON-MAC.md](docs/phase-1/RUN-ON-MAC.md) · [RUN-ON-WINDOWS.md](docs/phase-1/RUN-ON-WINDOWS.md) | **How to install, start, and present** the project on each machine, step by step |
 | [docs/phase-1/walkthrough.md](docs/phase-1/walkthrough.md) | Script for the live Phase 1 walkthrough demo |
@@ -26,5 +46,6 @@ Hands-on work for the IterForge **AI Engineer** training program. It has four ph
 - [uv](https://docs.astral.sh/uv/) 0.13+ (it installs and manages Python 3.14 for you)
 - [Ollama](https://ollama.com/download), running locally
 - ~5 GB of free disk space for two small local models
+- Optional: Docker (pgvector and Langfuse), JDK 21 (the Java service)
 
 Then follow the guide for your machine, [macOS](docs/phase-1/RUN-ON-MAC.md) or [Windows](docs/phase-1/RUN-ON-WINDOWS.md), or the short version in [trailmate-workflow/README.md](trailmate-workflow/README.md#run-it).

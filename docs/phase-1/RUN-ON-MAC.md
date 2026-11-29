@@ -237,7 +237,7 @@ To edit `.env`, open it in VS Code, or run `open -e .env` (TextEdit). Not during
 This proves the install works, with no model and no proxy needed.
 
 ```bash
-uv run pytest -q          # → 220 passed, 4 skipped
+uv run pytest -q          # → 223 passed, 4 skipped  (220 before Phase 4 added tracing tests)
 ```
 The 4 skipped tests are the live ones from Step 10. Optional style check: `uv run ruff check .` → `All checks passed!`
 

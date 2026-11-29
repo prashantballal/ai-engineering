@@ -15,6 +15,7 @@ dependencies = [
     "langgraph>=1.2.22",
     "pydantic-settings>=2.16.3",
     "sse-starlette>=3.7.0",
+    "trailmate-observability",
     "uvicorn[standard]>=0.54.0",
 ]
 
@@ -50,3 +51,6 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.uv.sources]
+trailmate-observability = { path = "../trailmate-observability", editable = true }

@@ -1,7 +1,7 @@
 # Phase 1 design: trailmate-workflow (deterministic LangGraph workflow)
 
 - **Date:** 2026-11-18
-- **Source brief:** `../../../../Phase 1 - Workflow Orchestration with LangGraph.pdf` (IterForge training program, Phase 1 of 4)
+- **Source brief:** `AI Engineer/Training Module/Phase 1 - Workflow Orchestration with LangGraph.pdf` (IterForge training program, Phase 1 of 4)
 - **Status:** approved by the trainee on 2026-11-18 (personal-data test data: option (a))
 - **Revised 2026-11-19 (trainee):**
   - No git operations; this replaces 7.14.

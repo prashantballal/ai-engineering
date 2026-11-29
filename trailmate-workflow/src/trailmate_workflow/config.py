@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     log_level: str = "INFO"
+    log_json: bool = True  # Phase 4: false gives colored console lines for local reading
 
     # --- Day 3: model calls go to the LiteLLM proxy (an OpenAI-compatible API) ---
     litellm_base_url: str = "http://127.0.0.1:4000/v1"

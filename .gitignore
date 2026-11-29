@@ -12,3 +12,12 @@ __pycache__/
 *.log
 .DS_Store
 .idea/
+
+# Phase 2+: type checker, Java/Gradle builds, generated search index
+.mypy_cache/
+.gradle/
+build/
+data/index/
+
+# Phase 4: generated Langfuse secrets (infra/langfuse/make_env.py)
+infra/langfuse/app.env

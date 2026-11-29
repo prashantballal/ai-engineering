@@ -80,7 +80,7 @@ Example output (`trailmate chat`). This was captured during development with the
 ### 4. Tests
 
 ```bash
-uv run pytest -q                                   # 220 passed, 4 skipped (Windows: 219 / 5), no Ollama or proxy needed
+uv run pytest -q                                   # 223 passed, 4 skipped (Windows: 222 / 5), no Ollama or proxy needed
 RUN_INTEGRATION=1 uv run pytest -m integration -q  # 4 live tests: needs the proxy + Ollama running
 uv run ruff check . && uv run ruff format --check .
 ```
@@ -207,4 +207,11 @@ Which real model sits behind each tier is set in [litellm/config.yaml](litellm/c
 | `src/trailmate_workflow/sse.py`, `cli.py` | SSE parser; `trailmate chat` / `trailmate graph` |
 | `litellm/config.yaml` | Tiers → Ollama models, fallback, timeouts, master key (from env) |
 | `scripts/` | Any OS: `setup_env.py` (your key), `run_proxy.py`, `warm_up.py`, `demo_retract.py`. macOS/Linux shortcuts: `pull-models.sh`, `run-proxy.sh`, `warm-up.sh` |
-| `tests/` | 220 hermetic tests + 4 opt-in live tests. `fake_pii.py` holds the only (synthetic) personal-data test values. |
+| `tests/` | 223 hermetic tests + 4 opt-in live tests. `fake_pii.py` holds the only (synthetic) personal-data test values. |
+
+## Phase 4 additions
+
+- **Logs** are JSON lines with `service`, `request_id` and `event` (`LOG_JSON=false` for plain console output). A caller's `X-Request-ID` is reused and echoed back, otherwise one is generated.
+- **Langfuse tracing** turns on when `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` are set: one trace per request, every node a span, and the `ChatResponse` (route, rule ids, verdicts) on the root span. Values are masked with the guardrails' PII redaction ([trace_mask.py](src/trailmate_workflow/guardrails/trace_mask.py)).
+
+See [docs/phase-4/WALKTHROUGH.md](../docs/phase-4/WALKTHROUGH.md).

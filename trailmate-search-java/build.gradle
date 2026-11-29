@@ -1,0 +1,72 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.2.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.iterforge.trailmate'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+ext {
+	set('springCloudVersion', "2026.0.0")
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
+	runtimeOnly 'org.postgresql:postgresql'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+dependencyManagement {
+	imports {
+		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+	}
+}
+
+// Mockito needs a Java agent to mock classes. Loading it at startup, instead of letting
+// Mockito attach itself while the tests run, avoids a JDK warning (see Mockito's docs).
+configurations {
+	mockitoAgent
+}
+dependencies {
+	mockitoAgent('org.mockito:mockito-core') {
+		transitive = false
+	}
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}"
+	// Print each test and a one-line total, so `./gradlew test` shows what ran.
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+		exceptionFormat = 'full'
+	}
+	addTestListener(new TestListener() {
+		void beforeSuite(TestDescriptor suite) {}
+		void beforeTest(TestDescriptor test) {}
+		void afterTest(TestDescriptor test, TestResult result) {}
+		void afterSuite(TestDescriptor suite, TestResult result) {
+			if (suite.parent == null) { // the outermost suite: the whole run
+				println "Tests: ${result.testCount} run, ${result.successfulTestCount} passed, " +
+						"${result.failedTestCount} failed, ${result.skippedTestCount} skipped"
+			}
+		}
+	})
+}

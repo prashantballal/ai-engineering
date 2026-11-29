@@ -14,7 +14,7 @@ item is a self-describing dict {"type", "ns", "data"}:
 import json
 import logging
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from trailmate_workflow.graph.state import initial_state
@@ -31,8 +31,17 @@ def _event(name: str, payload: dict[str, Any]) -> dict[str, str]:
     return {"event": name, "data": json.dumps(payload)}
 
 
-async def chat_events(graph: Any, request_id: str, message: str) -> AsyncIterator[dict[str, str]]:
-    """Run the graph for one message and yield SSE events as things happen."""
+async def chat_events(
+    graph: Any,
+    request_id: str,
+    message: str,
+    config: dict[str, Any] | None = None,
+    on_done: Callable[[ChatResponse], None] | None = None,
+) -> AsyncIterator[dict[str, str]]:
+    """Run the graph for one message and yield SSE events as things happen.
+
+    `config` carries Phase 4's tracing callbacks; `on_done` records the outcome on the trace.
+    """
     started = time.perf_counter()
     yield _event("start", {"request_id": request_id})
 
@@ -40,6 +49,7 @@ async def chat_events(graph: Any, request_id: str, message: str) -> AsyncIterato
     try:
         async for part in graph.astream(
             initial_state(request_id, message),
+            config=config,
             stream_mode=["updates", "custom", "values"],
             version="v2",
         ):
@@ -61,4 +71,6 @@ async def chat_events(graph: Any, request_id: str, message: str) -> AsyncIterato
 
     response = ChatResponse.from_state(final_state)
     log_request(response, started)
+    if on_done is not None:
+        on_done(response)
     yield _event("done", response.model_dump())

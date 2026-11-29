@@ -274,10 +274,10 @@ Expected:
 This proves the install works, with no model and no proxy needed.
 
 ```powershell
-uv run pytest -q                  # → 219 passed, 5 skipped
+uv run pytest -q                  # → 222 passed, 5 skipped  (219 before Phase 4)
 ```
 - 4 of the skipped tests are the live ones from Step 8.
-- The fifth checks a macOS/Linux file permission, so it only runs on the Mac. (On the Mac the result reads `220 passed, 4 skipped`.)
+- The fifth checks a macOS/Linux file permission, so it only runs on the Mac. (On the Mac the result reads `223 passed, 4 skipped`.)
 
 ## Step 8: First proxy run (one time)
 
