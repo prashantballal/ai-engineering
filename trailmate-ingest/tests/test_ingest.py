@@ -118,3 +118,36 @@ def test_dry_run_embeds_nothing(capsys: pytest.CaptureFixture[str]) -> None:
 def test_postgres_target_needs_a_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DATABASE_URL", raising=False)
     assert main(["--target", "postgres"]) == 1
+
+
+def test_every_module_the_database_load_imports_is_declared_and_installed() -> None:
+    """load_postgres imports lazily, so a missing dependency only shows up on a real load.
+
+    The first run against pgvector failed with `No module named 'numpy'` because nothing
+    declared it. Nothing else here runs that function (it needs a database), so check its
+    imports directly: each must be installed AND listed in pyproject.toml.
+    """
+    import ast
+    import importlib.util
+    import re
+    import tomllib
+
+    root = Path(__file__).resolve().parents[1]
+    tree = ast.parse((root / "src/trailmate_ingest/load.py").read_text())
+    function = next(
+        n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "load_postgres"
+    )
+    modules = {
+        (n.module if isinstance(n, ast.ImportFrom) else a.name).split(".")[0]
+        for n in ast.walk(function)
+        if isinstance(n, ast.Import | ast.ImportFrom)
+        for a in (n.names if isinstance(n, ast.Import) else [None])
+        if n.__class__ is ast.ImportFrom and n.module or isinstance(n, ast.Import)
+    }
+    declared = {
+        re.split(r"[\[<>=~! ]", dep, maxsplit=1)[0].lower().replace("-", "_")
+        for dep in tomllib.loads((root / "pyproject.toml").read_text())["project"]["dependencies"]
+    }
+    assert {"numpy", "psycopg", "pgvector"} <= modules  # the test is looking at the right thing
+    assert not {m for m in modules if importlib.util.find_spec(m) is None}, "not installed"
+    assert modules <= declared, f"not declared in pyproject.toml: {sorted(modules - declared)}"

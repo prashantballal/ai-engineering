@@ -34,19 +34,21 @@ To install and run everything, use [RUN-ON-MAC.md](RUN-ON-MAC.md) or [RUN-ON-WIN
 ## The big picture
 
 ```mermaid
-graph LR;
-    md[data/phase-2/trails/*.md] -- parse, chunk --> ingest[trailmate-ingest];
-    ingest -- POST /embed, documents --> emb[trailmate-embedder :8001];
-    ingest -- --target jsonl --> jsonl[data/index/chunks.jsonl + trails.json];
-    ingest -- --target postgres --> pg[(Postgres + pgvector :5433)];
-    client[curl / eval / Phase 3 agent] -- POST /search --> py[trailmate-search :8002];
-    client -- POST /search --> java[trailmate-search-java :8003];
-    py -- /embed, /rerank --> emb;
-    java -- Feign: /embed, /rerank --> emb;
-    py -- SEARCH_BACKEND=memory --> jsonl;
-    py -- SEARCH_BACKEND=pgvector --> pg;
-    java -- JPA native query --> pg;
+graph LR
+    md["data/phase-2/trails/*.md"] -->|"parse, chunk"| ingest["trailmate-ingest"]
+    ingest -->|"POST /embed (documents)"| emb["trailmate-embedder :8001"]
+    ingest -->|"target jsonl"| jsonl["data/index/chunks.jsonl + trails.json"]
+    ingest -->|"target postgres"| pg[("Postgres + pgvector :5433")]
+    client["curl / eval / Phase 3 agent"] -->|"POST /search"| py["trailmate-search :8002"]
+    client -->|"POST /search"| java["trailmate-search-java :8003"]
+    py -->|"/embed, /rerank"| emb
+    java -->|"Feign: /embed, /rerank"| emb
+    py -->|"SEARCH_BACKEND=memory"| jsonl
+    py -->|"SEARCH_BACKEND=pgvector"| pg
+    java -->|"JPA native query"| pg
 ```
+
+(`--target jsonl` and `--target postgres` are the two options of the ingest command. The diagram writes them without the dashes, because two dashes in a label confuse the diagram renderer.)
 
 Four pieces, matching the PDF's list:
 
@@ -60,7 +62,7 @@ Four pieces, matching the PDF's list:
 **The life of one search** ("easy walk past old ruins", `k=3`):
 
 1. FastAPI validates the body (`query` 1–500 chars, `k` 1–10, default 3). A bad body gets **422** before any work.
-2. `SearchService` asks the embedder for the query's vector: `POST /embed {"texts": [...], "input_type": "query"}` → 384 numbers of length 1.
+2. `SearchService` asks the embedder for the query's vector: `POST /embed {"texts": [...], "input_type": "query"}` → a list of 384 numbers (a vector scaled to length 1).
 3. The repository fetches the **15 nearest chunks** by cosine similarity (numpy over the JSONL index, or `ORDER BY embedding <=> query LIMIT 15` in pgvector).
 4. The embedder's **cross-encoder** re-scores those 15 (query, chunk) pairs: `POST /rerank`. About 40 ms.
 5. `best_chunk_per_trail` keeps the highest-scoring chunk of each trail, best first, and takes the top 3.
