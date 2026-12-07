@@ -53,4 +53,4 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.uv.sources]
-trailmate-observability = { path = "../trailmate-observability", editable = true }
+trailmate-observability = { workspace = true }

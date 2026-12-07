@@ -55,7 +55,7 @@ For the Mac, see [RUN-ON-MAC.md](RUN-ON-MAC.md). For what to *say* during the de
 | What | Why | How it gets installed | Admin rights? |
 |---|---|---|---|
 | PowerShell 7, Windows Terminal, winget, uv | The shell, the installer, Python and packages | [Phase 1, Steps 0 and 2](../phase-1/RUN-ON-WINDOWS.md#step-0-prepare-windows-one-time) | No |
-| Python 3.14 and the packages (FastAPI, sentence-transformers, PyTorch ~127 MB, numpy, psycopg, …) | Run the three Python projects | Automatic: `uv sync` ([Step 2](#step-2-install-the-python-packages-and-run-the-tests)) | No |
+| Python 3.14 and the packages (FastAPI, sentence-transformers, PyTorch ~127 MB, numpy, psycopg, …) | Run the three Python projects | Automatic: `uv sync --all-packages` ([Step 2](#step-2-install-the-python-packages-and-run-the-tests)) | No |
 | The two models (about 180 MB) | Vectors and reranking | Automatic: the embedder's first start | No |
 | JDK 21 | Compiles and runs the Java service | [Step 7](#step-7-install-jdk-21) | The MSI installer asks |
 | Gradle 9.9.2 and the Java libraries | Build the Java service | Automatic: `.\gradlew.bat` | No |
@@ -69,7 +69,7 @@ Every `uv run …` command is the same as on the Mac. Only the shell around them
 
 | Task | Mac (zsh) | Windows (PowerShell 7) |
 |---|---|---|
-| Go to the repo root | `cd ~/IterForge/"AI Engineer"/ai-engineering` | `Set-Location C:\dev\ai-engineering` |
+| Go to the repo root | `cd ~/IterForge/"AI Engineer"/ai-engineering` | `Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering` |
 | Set a variable for one command | `SEARCH_BACKEND=memory uv run trailmate-search` | `$env:SEARCH_BACKEND = "memory"; uv run trailmate-search` (it stays set in that pane) |
 | Remove it | `unset SEARCH_BACKEND` | `Remove-Item Env:SEARCH_BACKEND` |
 | Send a JSON request | `curl -s -X POST … -d '{…}'` | `Invoke-RestMethod -Method Post -Uri … -ContentType 'application/json' -Body '{…}'` |
@@ -84,7 +84,7 @@ Every `uv run …` command is the same as on the Mac. Only the shell around them
 
 Phase 2 reuses Phase 1's setup. Follow these steps in [the Phase 1 Windows guide](../phase-1/RUN-ON-WINDOWS.md), and skip the rest of that guide:
 
-- [Step 0: Prepare Windows](../phase-1/RUN-ON-WINDOWS.md#step-0-prepare-windows-one-time): PowerShell 7 in Windows Terminal, winget, **`PYTHONUTF8=1`** (the evaluation prints `·` and the chunks contain `—`), and a project folder at `C:\dev` outside OneDrive.
+- [Step 0: Prepare Windows](../phase-1/RUN-ON-WINDOWS.md#step-0-prepare-windows-one-time): PowerShell 7 in Windows Terminal, winget, **`PYTHONUTF8=1`** (the evaluation prints `·` and the chunks contain `—`), and a project folder at `C:\1-PROJECTS\AI-ENGINEERING` outside OneDrive.
 - [Step 2: Install uv](../phase-1/RUN-ON-WINDOWS.md#step-2-install-uv). uv also installs Python 3.14 for you.
 
 You **don't** need Phase 1's Ollama, models, `.env` key or LiteLLM proxy for Phase 2.
@@ -113,28 +113,28 @@ Move the zip to the laptop (USB stick, OneDrive, Teams). It contains no secrets.
 
 **On Windows**, in PowerShell. If you already have a Phase 1 copy, keep its key first, as in [Phase 1's update steps](../phase-1/RUN-ON-WINDOWS.md#updating-the-copy-after-changes-on-the-mac):
 ```powershell
-Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\dev -Force
-Set-Location C:\dev\ai-engineering
+Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\1-PROJECTS\AI-ENGINEERING -Force
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
 Get-ChildItem -Name
 ```
 You should see `data`, `docs`, `infra`, `trailmate-embedder`, `trailmate-ingest`, `trailmate-observability`, `trailmate-search`, `trailmate-search-java`, and the other phases' folders. There's **no** `infra\.env` yet.
 
-**Every command from here on starts in `C:\dev\ai-engineering`** unless it says otherwise.
+**Every command from here on starts in `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering`** unless it says otherwise.
 
 **Optional shortcut:** typing `ae` in any new pane jumps to the repo root.
 ```powershell
 if (-not (Test-Path $PROFILE)) { New-Item -ItemType File -Force $PROFILE | Out-Null }
-Add-Content $PROFILE 'function ae { Set-Location C:\dev\ai-engineering }'
+Add-Content $PROFILE 'function ae { Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering }'
 ```
 
 ## Step 2: Install the Python packages and run the tests
 
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-embedder; uv sync
-Set-Location C:\dev\ai-engineering\trailmate-ingest;   uv sync
-Set-Location C:\dev\ai-engineering\trailmate-search;   uv sync
-Set-Location C:\dev\ai-engineering
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
+uv sync --all-packages      # one shared .venv for all six Python services
 ```
+
+- All the services share the repo root's `.venv` (a uv workspace). Always sync with `--all-packages`: a plain `uv sync` inside one service folder removes the other services' packages.
 
 - The embedder is the big one: PyTorch and sentence-transformers. Allow 3–10 minutes the first time; Windows Defender scanning the new files makes it slower.
 - Every package comes as a ready-made Windows build, so you don't need Visual Studio.
@@ -154,7 +154,7 @@ Split Windows Terminal into panes with **Alt + Shift + D** (move between them wi
 
 **Pane 1:**
 ```powershell
-ae          # or: Set-Location C:\dev\ai-engineering
+ae          # or: Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
 Set-Location trailmate-embedder
 uv run trailmate-embedder
 ```
@@ -348,14 +348,14 @@ Set-Location trailmate-search; uv run trailmate-search
 ```
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8002/health        # expect backend pgvector, chunks 51
-Set-Location C:\dev\ai-engineering\trailmate-search; uv run trailmate-search-eval --url http://127.0.0.1:8002
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-search; uv run trailmate-search-eval --url http://127.0.0.1:8002
 ```
 
 ### 9.5 Run the Java service
 
 In pane 4, with the lines from 9.4 first (Java reads `POSTGRES_PASSWORD` directly):
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-search-java
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-search-java
 .\gradlew.bat bootRun
 ```
 Ready when the log shows `Tomcat started on port 8003`. Then, from pane 3:
@@ -363,7 +363,7 @@ Ready when the log shows `Tomcat started on port 8003`. Then, from pane 3:
 Invoke-RestMethod http://127.0.0.1:8003/health
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8003/search -ContentType 'application/json' `
   -Body '{"query":"easy walk past old ruins","k":3}' | ConvertTo-Json -Depth 5
-Set-Location C:\dev\ai-engineering\trailmate-search; uv run trailmate-search-eval --url http://127.0.0.1:8003
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-search; uv run trailmate-search-eval --url http://127.0.0.1:8003
 ```
 
 Expect the same trails, in the same order, as the Python service. Write down what you see: it closes the last open item in [BUILD-GUIDE's Definition of Done](BUILD-GUIDE.md#definition-of-done-evidence).
@@ -479,12 +479,12 @@ For Gradle, add `--offline`: `.\gradlew.bat --offline test`.
 
 | What | Where |
 |---|---|
-| The project | `C:\dev\ai-engineering` |
-| The JSONL index (generated) | `C:\dev\ai-engineering\data\index\` |
-| Your database password (private) | `C:\dev\ai-engineering\infra\.env` |
-| Each Python environment | `.venv` inside `trailmate-embedder`, `trailmate-ingest`, `trailmate-search` |
+| The project | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering` |
+| The JSONL index (generated) | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\data\index\` |
+| Your database password (private) | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\infra\.env` |
+| The Python environment | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\.venv`, shared by every Python service |
 | The models | `%USERPROFILE%\.cache\huggingface\hub` |
 | uv's cache / its Pythons | `uv cache dir` / `uv python dir` |
 | Gradle and the Java libraries | `%USERPROFILE%\.gradle` |
-| Java build output and test report | `C:\dev\ai-engineering\trailmate-search-java\build\` |
+| Java build output and test report | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-search-java\build\` |
 | The Postgres data | the Docker volume `infra_pgdata` (`docker volume ls`) |

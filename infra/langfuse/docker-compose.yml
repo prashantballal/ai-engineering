@@ -36,7 +36,7 @@ x-langfuse-env: &langfuse-env
   LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
   LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
   LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?run make_env.py}
-  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9190   # MinIO's host port, below
   LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
   LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
 
@@ -93,7 +93,9 @@ services:
       start_period: 1s
 
   minio:
-    image: docker.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    # MinIO no longer publishes images on Docker Hub (docker.io/minio/minio is gone: 404).
+    # Langfuse's own compose file uses Chainguard's build instead; its free tier is `latest` only.
+    image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
     entrypoint: sh
     # creates the bucket on start
@@ -101,7 +103,9 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run make_env.py}
-    ports: ["127.0.0.1:9090:9000"]
+    # 9190, not Langfuse's usual 9090: 9090 is often taken by another local program.
+    # Containers still reach MinIO at minio:9000; keep LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT in step.
+    ports: ["127.0.0.1:9190:9000"]
     volumes:
       - langfuse_minio_data:/data
     healthcheck:

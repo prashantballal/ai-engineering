@@ -50,7 +50,7 @@ Everything listens on `127.0.0.1` (this Mac only). Nothing needs the internet on
 
 | What | Why | How |
 |---|---|---|
-| The agent's packages | LangGraph, LangChain, FastAPI, sse-starlette, … (pinned in `trailmate-agent/uv.lock`) | `uv sync` ([Step 2](#step-2-install-the-agents-python-packages)) |
+| The agent's packages | LangGraph, LangChain, FastAPI, sse-starlette, … (pinned in the repo root's `uv.lock`) | `uv sync --all-packages` ([Step 2](#step-2-install-the-agents-python-packages)) |
 | The embedder's two small models | Embedding and reranking (about 200 MB) | Downloaded on the embedder's first start |
 | Nothing else | uv, Ollama and `qwen3:4b-instruct` come from Phase 1 | — |
 
@@ -82,9 +82,9 @@ The agent lives in `trailmate-agent`, next to Phase 1's `trailmate-workflow`. It
 
 ```bash
 cd ~/IterForge/"AI Engineer"/ai-engineering/trailmate-agent
-uv sync
+uv sync --all-packages
 ```
-- **First time:** uv creates `.venv/` and installs the locked packages, including Phase 1's `trailmate-workflow` and Phase 4's `trailmate-observability` as editable path dependencies. This takes about a minute.
+- **First time:** uv creates the shared `.venv/` in the repo root and installs the locked packages for every service, including Phase 1's `trailmate-workflow` and Phase 4's `trailmate-observability` as editable workspace members. If Phase 1 or 2 already did this, it only checks.
 - **Already installed:** it prints `Resolved … packages` and `Checked … packages` in milliseconds.
 
 **Check:**
@@ -313,14 +313,14 @@ Everything runs on this Mac. After one full rehearsal, every download is cached:
 | The model asks a question where you expected a search | A live model's choice, and often a reasonable one. Answer the question; the next turn uses both messages. |
 | The conversation "forgot" an earlier message | You clicked **New conversation**, opened a new tab, or restarted the agent. Memory is per tab and in-process. |
 | Some tests fail after you exported settings in the tab | The tests read your shell's variables. Run them in a fresh tab. |
-| `uv run trailmate-agent` says the command isn't found | Run `uv sync` in `trailmate-agent` first. |
+| `uv run trailmate-agent` says the command isn't found | Run `uv sync --all-packages` first. |
 
 ## Where things live on this Mac
 
 | What | Where |
 |---|---|
 | The agent | `~/IterForge/AI Engineer/ai-engineering/trailmate-agent` |
-| Its Python environment | `trailmate-agent/.venv` (delete it and run `uv sync` to rebuild) |
+| Its Python environment | `ai-engineering/.venv`, shared by every Python service (delete it and run `uv sync --all-packages` to rebuild) |
 | Phase 1, which the agent imports | `~/IterForge/AI Engineer/ai-engineering/trailmate-workflow` |
 | Your proxy key (Route B, private) | `trailmate-workflow/.env` |
 | The search index | `~/IterForge/AI Engineer/ai-engineering/data/index/chunks.jsonl` |

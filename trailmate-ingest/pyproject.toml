@@ -31,6 +31,10 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The shared workspace .venv also holds pytest-asyncio and langsmith (from other services),
+# so their pytest plugins load here too: pin the loop scope and filter langsmith's 3.14 noise.
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning"]
 
 [tool.ruff]
 line-length = 100

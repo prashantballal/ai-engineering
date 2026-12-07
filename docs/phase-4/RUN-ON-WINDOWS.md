@@ -56,7 +56,7 @@ For the Mac, see [RUN-ON-MAC.md](RUN-ON-MAC.md). For what each piece does and wh
 | What | Why | How |
 |---|---|---|
 | uv, Ollama, the two models, the Phase 1–3 services | Everything Phase 4 instruments | The Phase 1, 2 and 3 guides ([Step 1](#step-1-get-the-earlier-phases-running)) |
-| `trailmate-observability` | The shared logging, request-id and tracing package | Automatic: each service's `uv sync` installs it from `..\trailmate-observability` |
+| `trailmate-observability` | The shared logging, request-id and tracing package | Automatic: `uv sync --all-packages` installs it into the shared `.venv` as a workspace member |
 | WSL 2 | The Linux layer Docker Desktop runs its engine in | [Step 3](#step-3-install-wsl-2-and-docker-desktop) (administrator, one restart) |
 | Docker Desktop | Runs the Langfuse stack | [Step 3](#step-3-install-wsl-2-and-docker-desktop) (administrator) |
 | Six container images: Langfuse v4 web and worker, Postgres 17, ClickHouse, Redis 7.4, MinIO | The Langfuse stack | Automatic on the first `docker compose up` (a few GB; not measured) |
@@ -69,7 +69,7 @@ Every `uv run …`, `docker …` and `ollama …` command is the same as on the 
 
 | Task | Mac (zsh) | Windows (PowerShell 7) |
 |---|---|---|
-| Go to the repo | `cd ~/IterForge/"AI Engineer"/ai-engineering` | `Set-Location C:\dev\ai-engineering` |
+| Go to the repo | `cd ~/IterForge/"AI Engineer"/ai-engineering` | `Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering` |
 | Load `app.env` | `set -a; source infra/langfuse/app.env; set +a` | the `Get-Content` loop in [Step 7](#step-7-load-the-tracing-variables) |
 | Set a variable for one command | `SEARCH_BACKEND=memory uv run …` | `$env:SEARCH_BACKEND = "memory"; uv run …` |
 | Show and save output | `… 2>&1 \| tee ../logs/x.log` | `… *>&1 \| Tee-Object ..\logs\x.log` |
@@ -101,20 +101,20 @@ This laptop generates its **own** Langfuse secrets in Step 4.
 
 **Check** (from the repo root):
 ```powershell
-Set-Location C:\dev\ai-engineering
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
 Test-Path data\index\chunks.jsonl                          # → True
 curl.exe -s http://127.0.0.1:11434/api/version             # → {"version":"…"}
 Test-Path infra\langfuse\app.env                           # → False (until Step 4)
 ```
 
-Every command below runs from `C:\dev\ai-engineering` unless it says otherwise.
+Every command below runs from `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering` unless it says otherwise.
 
 ## Step 2: Run the Phase 4 tests
 
 This proves the instrumentation works, with no Docker and no services:
 
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-observability; uv run pytest -q          # → 9 passed
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-observability; uv run pytest -q          # → 9 passed
 Set-Location ..\trailmate-agent; uv run pytest -q tests\test_observability.py           # → 5 passed
 Set-Location ..\trailmate-workflow; uv run pytest -q tests\test_tracing.py              # → 3 passed
 Set-Location ..
@@ -176,7 +176,7 @@ It writes two files next to the script and **never prints a secret**. It ends wi
 | `infra\langfuse\app.env` | Only `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` | The windows that start the agent and the workflow ([Step 7](#step-7-load-the-tracing-variables)) |
 
 **Rules for these files:**
-- Both are git-ignored. Never commit them, paste them, copy them to another machine, or show them on screen. (The script's "readable by you only" setting has no effect on Windows; keep the repo inside your own user's folders, such as `C:\dev`.)
+- Both are git-ignored. Never commit them, paste them, copy them to another machine, or show them on screen. (The script's "readable by you only" setting has no effect on Windows; the repo lives in `C:\1-PROJECTS\AI-ENGINEERING`, which other accounts on the laptop can usually read, so keep the laptop single-user or move the repo under your own user folder.)
 - **Running the script again is safe.** It refuses to overwrite: the databases store their passwords on first start.
 - **To start over** with new secrets: `docker compose -f infra/langfuse/docker-compose.yml down -v` (deletes all trace data), delete both files, then run the script again.
 
@@ -239,26 +239,26 @@ Each service runs in **its own pane** of Windows Terminal (Alt + Shift + D split
 
 **Once:**
 ```powershell
-New-Item -ItemType Directory -Force C:\dev\ai-engineering\logs | Out-Null
+New-Item -ItemType Directory -Force C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\logs | Out-Null
 ```
 
 **Pane 1, the embedder:**
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-embedder
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-embedder
 uv run trailmate-embedder *>&1 | Tee-Object ..\logs\embedder.log
 ```
 Wait for `Application startup complete`.
 
 **Pane 2, search:**
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-search
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-search
 $env:SEARCH_BACKEND = "memory"
 uv run trailmate-search *>&1 | Tee-Object ..\logs\search.log
 ```
 
 **Pane 3, the agent**, with the tracing variables loaded first (Step 7), and straight to Ollama:
 ```powershell
-Set-Location C:\dev\ai-engineering
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
 Get-Content infra\langfuse\app.env | ForEach-Object { $n, $v = $_ -split '=', 2; Set-Item "env:$n" $v }
 Set-Location trailmate-agent
 $env:LITELLM_BASE_URL = "http://127.0.0.1:11434/v1"; $env:LITELLM_API_KEY = "unused"; $env:AGENT_TIER = "qwen3:4b-instruct"
@@ -268,7 +268,7 @@ Ollama ignores the API key, so any placeholder works. To go through Phase 1's Li
 
 **Check the agent's `startup` line.** It must say `"tracing": true`. In pane 4:
 ```powershell
-Set-Location C:\dev\ai-engineering
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
 Select-String -Path logs\agent.log -Pattern '"startup"' | Select-Object -First 1
 ```
 On the Mac, without Langfuse, the real line read:
@@ -305,7 +305,7 @@ You can also chat at [http://127.0.0.1:8010](http://127.0.0.1:8010). Each reply'
 ## Step 10: Follow the log trail
 
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-observability
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-observability
 uv run python scripts\log_trail.py feedface000000000000000000000001 ..\logs\agent.log ..\logs\search.log ..\logs\embedder.log
 Set-Location ..
 ```
@@ -342,7 +342,7 @@ Spans are sent in small batches in the background, so give it a few seconds.
 In a new pane, load `app.env`, then start the workflow as in the [Phase 1 guide](../phase-1/RUN-ON-WINDOWS.md#step-9-start-everything-for-the-demo):
 
 ```powershell
-Set-Location C:\dev\ai-engineering
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
 Get-Content infra\langfuse\app.env | ForEach-Object { $n, $v = $_ -split '=', 2; Set-Item "env:$n" $v }
 Set-Location trailmate-workflow
 uv run uvicorn trailmate_workflow.api:app --host 127.0.0.1 --port 8000 *>&1 | Tee-Object ..\logs\workflow.log
@@ -393,8 +393,8 @@ It needs Phase 1's LiteLLM proxy for model replies (without it, the model paths 
 | Docker Desktop says virtualization isn't enabled | Turn it on in the UEFI/BIOS settings ([Step 3.1](#31-turn-on-wsl-2-administrator-one-restart)). |
 | `required variable POSTGRES_PASSWORD is missing a value: run make_env.py` | You left out `--env-file infra/langfuse/.env`, or haven't run [Step 4](#step-4-generate-the-langfuse-secrets-once). |
 | `.env, app.env already exist in …; not overwriting.` | Not an error: the secrets already exist. |
-| `Bind for 127.0.0.1:3000 failed: port is already allocated` | Another program uses the port. `Get-NetTCPConnection -LocalPort 3000 -State Listen` shows its `OwningProcess`; stop it. Same for 3030 and 9090. |
-| `ports are not available … An attempt was made to access a socket in a way forbidden by its access permissions` | Windows has reserved a port range that includes 3000, 3030 or 9090 (common with Hyper-V and WSL). `netsh interface ipv4 show excludedportrange protocol=tcp` lists the ranges. Changing Langfuse's port means editing three places: the `ports` line and `NEXTAUTH_URL` in the compose file, and `LANGFUSE_BASE_URL` in `app.env`. |
+| `Bind for 127.0.0.1:3000 failed: port is already allocated` | Another program uses the port. `Get-NetTCPConnection -LocalPort 3000 -State Listen` shows its `OwningProcess`; stop it. Same for 3030 and 9190 (MinIO; moved off Langfuse's usual 9090, which other programs often hold). |
+| `ports are not available … An attempt was made to access a socket in a way forbidden by its access permissions` | Two causes give this same message. **Another program holds the port on all addresses:** `Get-NetTCPConnection -LocalPort 9190 -State Listen` shows its `OwningProcess` (this is how 9090 was lost to a Java program, so MinIO moved to 9190). **Or Windows reserved a range** that includes 3000, 3030 or 9190 (common with Hyper-V and WSL): `netsh interface ipv4 show excludedportrange protocol=tcp` lists the ranges. To move MinIO, change its `ports` line and `LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT` together. Changing Langfuse's port means editing three places: the `ports` line and `NEXTAUTH_URL` in the compose file, and `LANGFUSE_BASE_URL` in `app.env`. |
 | `clickhouse` or `langfuse-web` keeps restarting | Often too little memory for WSL. Read the reason with `docker compose -f infra/langfuse/docker-compose.yml logs clickhouse`. WSL's memory limit is set in `%UserProfile%\.wslconfig` (see [Docker and WSL](https://docs.docker.com/desktop/features/wsl/)); run `wsl --shutdown` after changing it. |
 | Langfuse login fails | Use the email and password from `infra\langfuse\.env`. If you regenerated the files after the first start, the database still has the old user: `down -v`, then `up -d` again. |
 | Compose or the databases reject a password that looks right | Untested guess: `make_env.py` writes Windows line endings on Windows. Compose should handle them. If it doesn't, report it, and convert the file to plain `\n` endings (this prints nothing): `uv run --no-project python -c "import pathlib; p = pathlib.Path('infra/langfuse/.env'); p.write_bytes(p.read_bytes().replace(b'\r\n', b'\n'))"`. If the stack had already started with the old file, `down -v` and `up -d` again. |
@@ -409,11 +409,11 @@ It needs Phase 1's LiteLLM proxy for model replies (without it, the model paths 
 
 | What | Where |
 |---|---|
-| The compose file and secret generator | `C:\dev\ai-engineering\infra\langfuse\` |
+| The compose file and secret generator | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\infra\langfuse\` |
 | Your Langfuse secrets (private, git-ignored) | `infra\langfuse\.env`, `infra\langfuse\app.env` |
 | Langfuse's data | Docker volumes `…_langfuse_postgres_data`, `…_langfuse_clickhouse_data`, `…_langfuse_clickhouse_logs`, `…_langfuse_minio_data` (`docker volume ls`), stored inside Docker Desktop's WSL disk |
 | The Langfuse UI | [http://localhost:3000](http://localhost:3000) |
-| Service log files (git-ignored) | `C:\dev\ai-engineering\logs\` |
+| Service log files (git-ignored) | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\logs\` |
 | The log-trail script | `trailmate-observability\scripts\log_trail.py` |
 | The shared instrumentation code | `trailmate-observability\src\trailmate_observability\` |
 | WSL's memory settings | `%UserProfile%\.wslconfig` |

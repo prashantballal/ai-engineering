@@ -103,16 +103,16 @@ Four services needed the same three things: JSON logging, a request id, and (for
 | [tracing.py](../../trailmate-observability/src/trailmate_observability/tracing.py) | `Tracing`, `RequestTrace`: one Langfuse trace per request |
 | [scripts/log_trail.py](../../trailmate-observability/scripts/log_trail.py) | Prints one request's log lines from several files, in time order |
 
-Each service depends on it as an editable path dependency, for example in the agent's `pyproject.toml`:
+Each service depends on it as a **workspace** dependency. The repo root's `pyproject.toml` lists all six Python services as members of one uv workspace (one `.venv`, one `uv.lock`), and the agent's `pyproject.toml` says:
 
 ```toml
 dependencies = [ ..., "trailmate-observability", ... ]
 
 [tool.uv.sources]
-trailmate-observability = { path = "../trailmate-observability", editable = true }
+trailmate-observability = { workspace = true }
 ```
 
-"Editable" means a change in the shared package is picked up by every service at once, with no reinstall. The versions measured on the build machine: Langfuse Python SDK **5.2.0**, structlog **26.1.0**.
+Workspace members are installed editable: a change in the shared package is picked up by every service at once, with no reinstall. The versions measured on the build machine: Langfuse Python SDK **5.2.0**, structlog **26.1.0**.
 
 ### 1.2 Langfuse in five minutes
 

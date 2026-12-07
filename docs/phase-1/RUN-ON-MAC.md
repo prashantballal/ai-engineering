@@ -54,8 +54,8 @@ Everything listens on `127.0.0.1` (this Mac only). Nothing is reachable from the
 | Homebrew | Installs uv. Optional: uv and Ollama have their own installers. | [Step 2](#step-2-homebrew) | ✅ `/opt/homebrew` |
 | uv | Installs Python and every Python package; runs the LiteLLM proxy | [Step 3](#step-3-uv) | ✅ 0.13.7 |
 | Ollama | Runs the language models locally | [Step 4](#step-4-ollama) | ✅ 0.40.16 |
-| Python 3.14 | Runs TrailMate | Automatic: `uv sync` uses an installed 3.14, or downloads one | ✅ 3.14.8 |
-| TrailMate's packages | FastAPI, LangGraph, LangChain, … (pinned in `uv.lock`) | Automatic: `uv sync` ([Step 6](#step-6-install-trailmates-python-packages)) | ✅ |
+| Python 3.14 | Runs TrailMate | Automatic: `uv sync --all-packages` uses an installed 3.14, or downloads one | ✅ 3.14.8 |
+| TrailMate's packages | FastAPI, LangGraph, LangChain, … (pinned in the repo root's `uv.lock`) | Automatic: `uv sync --all-packages` ([Step 6](#step-6-install-trailmates-python-packages)) | ✅ |
 | `llama3.2:1b` and `qwen3:4b-instruct` | The `fast` and `smart` tiers (3.8 GB together) | [Step 7](#step-7-download-the-two-models) | ✅ |
 | Python 3.12 and LiteLLM 1.110.0 | The proxy, in its own isolated environment | Automatic on the first proxy start | ✅ cached |
 | A browser | Optional: shows the graph on [mermaid.live](https://mermaid.live) and the API docs | Already there | ✅ |
@@ -144,7 +144,7 @@ The project lives in `~/IterForge/AI Engineer/ai-engineering`, and the service i
 
 ```bash
 cd ~/IterForge/"AI Engineer"/ai-engineering/trailmate-workflow
-ls      # → README.md  litellm  pyproject.toml  scripts  src  tests  uv.lock
+ls      # → README.md  litellm  pyproject.toml  scripts  src  tests
 ```
 
 **Optional shortcut:** after this, typing `tm` in any new tab jumps to the folder.
@@ -161,9 +161,10 @@ tm && pwd      # → /Users/<you>/IterForge/AI Engineer/ai-engineering/trailmate
 This step is safe to run at any time. It only changes what's missing.
 
 ```bash
-uv sync
+uv sync --all-packages
 ```
-- **First time:** uv finds or downloads Python 3.14, creates `.venv/` in the project, and installs about 60 packages at the exact versions in `uv.lock`. This takes 1–2 minutes.
+- **First time:** uv finds or downloads Python 3.14, creates the shared `.venv/` in the repo root (`ai-engineering/.venv`), and installs about 120 packages for all six Python services at the exact versions in the root `uv.lock`. That includes PyTorch for Phase 2's embedder, so allow 2–5 minutes and about 1 GB.
+- **Always use `--all-packages`.** A plain `uv sync` inside one service folder makes the shared `.venv` match that service only, removing the other services' packages. `uv run …` is always safe: it only adds what's missing.
 - **When everything is already installed** (as on this Mac), it prints something like:
   ```text
   Resolved 64 packages in 13ms
@@ -377,7 +378,7 @@ Everything runs on this Mac. After one full rehearsal, every download is cached:
 | The first reply takes 5–10 seconds | A cold start while the model loads. Run `uv run python scripts/warm_up.py` first. |
 | `zsh: command not found: uv`, `brew`, or `tm` | Open a new tab. If that doesn't help, redo the PATH lines from [Step 2](#step-2-homebrew), or `source ~/.zshrc` for `tm`. |
 | Certificate errors while downloading (a company network) | Use the system's certificates: `export UV_SYSTEM_CERTS=1`, then retry. |
-| VS Code underlines imports as missing | Select the interpreter `trailmate-workflow/.venv/bin/python`. |
+| VS Code underlines imports as missing | Select the interpreter `.venv/bin/python` in the repo root. |
 | macOS asks whether Python may accept incoming connections | Either answer works. Everything uses `127.0.0.1`, which never leaves this Mac. |
 | Some tests fail after you exported settings in your shell (for example `LITELLM_BASE_URL`) | The tests read your shell's variables (a known minor issue). Run them in a fresh tab. |
 
@@ -387,7 +388,7 @@ Everything runs on this Mac. After one full rehearsal, every download is cached:
 |---|---|
 | The project | `~/IterForge/AI Engineer/ai-engineering/trailmate-workflow` |
 | Your key and settings (private) | `trailmate-workflow/.env` |
-| TrailMate's Python environment | `trailmate-workflow/.venv` (delete it and run `uv sync` to rebuild) |
+| TrailMate's Python environment | `ai-engineering/.venv`, shared by every Python service (delete it and run `uv sync --all-packages` to rebuild) |
 | uv's download cache, including LiteLLM | `~/.cache/uv` (`uv cache dir`) |
 | Pythons downloaded by uv | `~/.local/share/uv/python` (`uv python dir`) |
 | The Ollama app / its command | `/Applications/Ollama.app` / `/usr/local/bin/ollama` |

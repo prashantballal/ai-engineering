@@ -1,0 +1,18 @@
+# The TrailMate uv workspace: one shared .venv and one uv.lock at the repo root for all six
+# Python services. Each service keeps its own pyproject.toml (dependencies, scripts, tool
+# config); `uv run ...` from inside a service folder works exactly as before.
+#
+#   uv sync --all-packages     # from the repo root: install every service and its dev tools
+#
+# This root is "virtual": it is not a package itself, it only lists the members.
+# The Java service (trailmate-search-java) builds with Gradle and is not part of it.
+
+[tool.uv.workspace]
+members = [
+    "trailmate-agent",
+    "trailmate-embedder",
+    "trailmate-ingest",
+    "trailmate-observability",
+    "trailmate-search",
+    "trailmate-workflow",
+]

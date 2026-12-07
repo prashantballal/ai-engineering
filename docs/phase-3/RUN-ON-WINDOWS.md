@@ -46,7 +46,7 @@ For the Mac, see [RUN-ON-MAC.md](RUN-ON-MAC.md). For what to *say* during the de
 
 Everything listens on `127.0.0.1` (this laptop only). Nothing needs the internet once it's installed.
 
-**Time needed:** about 15–20 minutes the first time (copying, `uv sync` for four services, the embedder's model download). Starting the demo afterwards takes about 3 minutes.
+**Time needed:** about 15–20 minutes the first time (copying, one `uv sync --all-packages`, the embedder's model download). Starting the demo afterwards takes about 3 minutes.
 
 ### Same commands as the Mac, different shell
 
@@ -54,7 +54,7 @@ Every `uv run …` and `ollama …` command is the same as on the Mac. Only the 
 
 | Task | Mac (zsh) | Windows (PowerShell 7) |
 |---|---|---|
-| Go to the agent | `cd ~/IterForge/"AI Engineer"/ai-engineering/trailmate-agent` | `Set-Location C:\dev\ai-engineering\trailmate-agent` |
+| Go to the agent | `cd ~/IterForge/"AI Engineer"/ai-engineering/trailmate-agent` | `Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent` |
 | Set a variable for this terminal | `export AGENT_TIER=qwen3:4b-instruct` | `$env:AGENT_TIER = "qwen3:4b-instruct"` |
 | Set it for one command only | `AGENT_TIER=… uv run …` | not available: set it, run, then remove it |
 | Remove it | `unset AGENT_TIER` | `Remove-Item Env:AGENT_TIER` |
@@ -88,14 +88,14 @@ UTF-8 matters more in Phase 3: the decision check prints ✅ and ❌, and the UI
 
 ## Step 2: Bring over the Phase 2 and 3 folders
 
-The laptop's copy from Phase 1 may only be as new as Phase 1. The agent needs these folders **side by side** in `C:\dev\ai-engineering`:
+The laptop's copy from Phase 1 may only be as new as Phase 1. The agent needs these folders **side by side** in `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering`:
 
-`trailmate-workflow` (Phase 1, imported by the agent) · `trailmate-agent` · `trailmate-embedder` · `trailmate-ingest` · `trailmate-search` · `trailmate-observability` (Phase 4, a dependency of the agent) · `data`
+`trailmate-workflow` (Phase 1, imported by the agent) · `trailmate-agent` · `trailmate-embedder` · `trailmate-ingest` · `trailmate-search` · `trailmate-observability` (Phase 4, a dependency of the agent) · `data` · the root `pyproject.toml` and `uv.lock` (they make the services one uv workspace)
 
 **Check:**
 ```powershell
-Set-Location C:\dev\ai-engineering
-"trailmate-workflow","trailmate-agent","trailmate-embedder","trailmate-ingest","trailmate-search","trailmate-observability","data" |
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
+"trailmate-workflow","trailmate-agent","trailmate-embedder","trailmate-ingest","trailmate-search","trailmate-observability","data","pyproject.toml","uv.lock" |
   ForEach-Object { "{0,-26} {1}" -f $_, (Test-Path $_) }
 ```
 If every line says `True`, skip to Step 3.
@@ -112,26 +112,27 @@ zip -qr ~/Desktop/ai-engineering.zip ai-engineering \
 
 On Windows, replace the old copy **without losing Phase 1's key**, as in Phase 1's [Updating the copy after changes on the Mac](../phase-1/RUN-ON-WINDOWS.md#updating-the-copy-after-changes-on-the-mac):
 ```powershell
-Copy-Item C:\dev\ai-engineering\trailmate-workflow\.env $HOME\trailmate-key.env -ErrorAction SilentlyContinue   # keep your key aside
-Remove-Item -Recurse -Force C:\dev\ai-engineering
-Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\dev
-Copy-Item $HOME\trailmate-key.env C:\dev\ai-engineering\trailmate-workflow\.env -ErrorAction SilentlyContinue
+Copy-Item C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow\.env $HOME\trailmate-key.env -ErrorAction SilentlyContinue   # keep your key aside
+Remove-Item -Recurse -Force C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
+Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\1-PROJECTS\AI-ENGINEERING
+Copy-Item $HOME\trailmate-key.env C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow\.env -ErrorAction SilentlyContinue
 Remove-Item $HOME\trailmate-key.env -ErrorAction SilentlyContinue
 ```
-Then run the check again. Phase 1's `trailmate-workflow\.venv` was deleted with the old folder; Phase 1 rebuilds it with `uv sync` when you need it.
+Then run the check again. The shared `.venv` was deleted with the old folder; the next step rebuilds it with `uv sync --all-packages`.
 
 **Optional shortcut:** typing `ta` jumps to the agent's folder.
 ```powershell
-Add-Content $PROFILE 'function ta { Set-Location C:\dev\ai-engineering\trailmate-agent }'
+Add-Content $PROFILE 'function ta { Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent }'
 ```
 
 ## Step 3: Install the agent's Python packages
 
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-agent
-uv sync
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent
+uv sync --all-packages
 ```
-- uv creates `.venv\` and installs the locked packages, including `trailmate-workflow` and `trailmate-observability` as editable path dependencies (that's why the folders must sit side by side).
+- uv creates the shared `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\.venv\` and installs the locked packages for every service, including `trailmate-workflow` and `trailmate-observability` as editable workspace members (that's why the folders must sit side by side).
+- Always sync with `--all-packages`: a plain `uv sync` inside one service folder removes the other services' packages, even while they run.
 - The first run can be slow while Windows Defender scans the new files. It only happens once.
 
 **Check:**
@@ -156,15 +157,14 @@ The full Phase 2 instructions are in the [Phase 2 Windows guide](../phase-2/RUN-
 
 **Pane 1, the embedder:**
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-embedder
-uv sync
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-embedder
 uv run trailmate-embedder
 ```
 Wait for `Application startup complete`. The first start downloads two small models (about 200 MB).
 
 **Pane 2, the index (once) and search:**
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-ingest
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-ingest
 uv run trailmate-ingest --target jsonl          # once, with the embedder running: → data\index\chunks.jsonl (51 chunks)
 Set-Location ..\trailmate-search
 $env:SEARCH_BACKEND = "memory"; uv run trailmate-search
@@ -192,7 +192,7 @@ The agent speaks the OpenAI protocol. Three settings decide where it sends reque
 
 **Pane 3:**
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-agent
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent
 $env:LITELLM_BASE_URL = "http://127.0.0.1:11434/v1"
 $env:LITELLM_API_KEY = "ollama"
 $env:AGENT_TIER = "qwen3:4b-instruct"
@@ -208,15 +208,14 @@ This needs Phase 1's proxy key. If you haven't created it yet, do [Phase 1, Step
 
 **Pane 4, the proxy:**
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-workflow
-uv sync
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow
 uv run python scripts/run_proxy.py
 ```
 Wait for `Uvicorn running on http://127.0.0.1:4000`. Then, in another pane in the same folder, `uv run python scripts/warm_up.py` → `warming fast ... ok` / `warming smart ... ok`.
 
 **Pane 3, the agent.** The agent reads `.env` only from its own folder, and `trailmate-agent` has none. So copy the key from Phase 1's `.env` into this pane's environment, without printing it:
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-agent
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent
 $env:LITELLM_API_KEY = (Select-String -Path ..\trailmate-workflow\.env -Pattern '^LITELLM_MASTER_KEY=(.+)$').Matches[0].Groups[1].Value
 if ($env:LITELLM_API_KEY) { "key loaded" }            # → key loaded (the key itself is never shown)
 uv run trailmate-agent
@@ -232,7 +231,7 @@ Then close the open item: run the decision check (Step 7) through the proxy.
 In a new pane:
 
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-agent
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent
 Invoke-RestMethod http://127.0.0.1:8010/health
 # → status ok, tier qwen3:4b-instruct (Route B: smart), search_url http://127.0.0.1:8002
 
@@ -254,7 +253,7 @@ Do this every time you present. **The order matters:** Ollama, the embedder, sea
 
 **0. Ollama:** look for the llama icon in the system tray, or `curl.exe -s http://127.0.0.1:11434/api/version`.
 
-**Pane 1:** the embedder ([Step 5](#step-5-start-the-embedder-and-search)), without `uv sync`. Wait for `Application startup complete`.
+**Pane 1:** the embedder ([Step 5](#step-5-start-the-embedder-and-search)). Wait for `Application startup complete`.
 
 **Pane 2:** search ([Step 5](#step-5-start-the-embedder-and-search)), without the ingest line.
 
@@ -264,7 +263,7 @@ Do this every time you present. **The order matters:** Ollama, the embedder, sea
 
 **A new pane, the dry run** (it also warms the model):
 ```powershell
-Set-Location C:\dev\ai-engineering\trailmate-agent
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent
 uv run python scripts/decision_check.py      # expect 8/8
 ```
 
@@ -340,7 +339,7 @@ Everything runs on this laptop. After one full rehearsal, every download is cach
 | Every reply is "I can't reach my trail assistant right now, sorry!" and the `agent` step shows `error=…` | The model call failed. `…ConnectionError`: nothing at `LITELLM_BASE_URL` (Ollama closed, or the proxy not running on Route B). `…AuthenticationError`: Route B without your key, or Route A variables left over in the pane; check with `Get-ChildItem Env:LITELLM*` (names only matter). `…NotFoundError`: the model name is wrong. `…Timeout`: the model is too slow; see [If replies feel slow](#if-replies-feel-slow). |
 | Trail questions get "search is unavailable" | Search (:8002) or the embedder (:8001) isn't running. Check both `/health` URLs from [Step 5](#step-5-start-the-embedder-and-search). |
 | Search won't start: `FileNotFoundError: …chunks.jsonl not found` | The index is missing. Run the `trailmate-ingest --target jsonl` line from Step 5 while the embedder runs. |
-| `uv sync` fails: `trailmate-workflow` or `trailmate-observability` not found | A folder is missing or in the wrong place. Redo the check in [Step 2](#step-2-bring-over-the-phase-2-and-3-folders). |
+| `uv sync` fails: a workspace member (`trailmate-…`), the root `pyproject.toml` or `uv.lock` not found | A folder or file is missing or in the wrong place. Redo the check in [Step 2](#step-2-bring-over-the-phase-2-and-3-folders). |
 | `[WinError 10013] … forbidden by its access permissions` on 8010 | Windows reserved a port range that includes 8010 (Hyper-V or WSL). `netsh interface ipv4 show excludedportrange protocol=tcp` lists them. Start the agent with `$env:PORT = "8110"`, open `http://127.0.0.1:8110`, and run the decision check with `--url http://127.0.0.1:8110`. |
 | `[Errno 10048] error while attempting to bind` | Another copy is running. `Get-NetTCPConnection -LocalPort 8010 -State Listen` shows its `OwningProcess`; Ctrl + C in its pane, or `Stop-Process -Id <that number>`. |
 | `UnicodeEncodeError`, or `?` instead of ✅ in the decision table | Set `PYTHONUTF8` ([Phase 1, Step 0](../phase-1/RUN-ON-WINDOWS.md#step-0-prepare-windows-one-time)) and open new panes. |
@@ -353,11 +352,11 @@ Everything runs on this laptop. After one full rehearsal, every download is cach
 
 | What | Where |
 |---|---|
-| The agent | `C:\dev\ai-engineering\trailmate-agent` |
-| Its Python environment | `C:\dev\ai-engineering\trailmate-agent\.venv` (delete it and run `uv sync` to rebuild) |
-| Phase 1, which the agent imports | `C:\dev\ai-engineering\trailmate-workflow` |
-| Your proxy key (Route B, private) | `C:\dev\ai-engineering\trailmate-workflow\.env` |
-| The search index | `C:\dev\ai-engineering\data\index\chunks.jsonl` |
+| The agent | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-agent` |
+| Its Python environment | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\.venv`, shared by every Python service (delete it and run `uv sync --all-packages` to rebuild) |
+| Phase 1, which the agent imports | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow` |
+| Your proxy key (Route B, private) | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow\.env` |
+| The search index | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\data\index\chunks.jsonl` |
 | The decision check | `trailmate-agent\scripts\decision_check.py` |
 | The chat page | `trailmate-agent\src\trailmate_agent\static\index.html` |
 | Ollama's models | `%USERPROFILE%\.ollama\models` |
