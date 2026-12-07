@@ -26,7 +26,7 @@ TrailMate's Phase 1 service: a **deterministic** LangGraph workflow behind FastA
 
 ```bash
 cd trailmate-workflow
-uv sync                                   # installs Python 3.14 + all dependencies from uv.lock
+uv sync --all-packages                    # Python 3.14 + every service's dependencies, from the root uv.lock
 ollama pull llama3.2:1b                   # tier "fast"  (1.3 GB)
 ollama pull qwen3:4b-instruct             # tier "smart" (2.5 GB)
 uv run python scripts/setup_env.py        # creates .env with YOUR own proxy key (never printed)
@@ -92,9 +92,9 @@ uv run ruff check . && uv run ruff format --check .
 | "LITELLM_MASTER_KEY is not set" | Run `uv run python scripts/setup_env.py` (step 1) |
 | Replies say "I can't reach my trail model right now" | The proxy isn't running or can't reach Ollama. Start `uv run python scripts/run_proxy.py` and check `ollama list`. |
 | First reply takes 5–10 s | Cold start while the model loads. Run `uv run python scripts/warm_up.py` first. |
-| `trailmate: command not found` | Run `uv sync` (it installs the entry point), and use `uv run trailmate …` |
+| `trailmate: command not found` | Run `uv sync --all-packages` (it installs the entry point), and use `uv run trailmate …` |
 | `curl` shows the stream all at once | Add `-N` |
-| VS Code: "package not installed" / "import could not be resolved" | Select the interpreter `trailmate-workflow/.venv/bin/python` |
+| VS Code: "package not installed" / "import could not be resolved" | Select the interpreter `.venv/bin/python` in the repo root (Windows: `.venv\Scripts\python.exe`) |
 | Replies say "I can't reach my trail model" and the `trail_reply` step shows `error=AuthenticationError` | The app's key differs from the proxy's. Both read `LITELLM_MASTER_KEY` from `.env`, but a `LITELLM_MASTER_KEY` or `LITELLM_API_KEY` exported in your shell overrides `.env` for the app. Run `unset LITELLM_MASTER_KEY LITELLM_API_KEY` and restart uvicorn. |
 
 ## How it works

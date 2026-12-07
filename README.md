@@ -32,6 +32,7 @@ The quick version for Phases 2–4 together: [docs/RUN-PHASES-2-4.md](docs/RUN-P
 | [trailmate-search-java/](trailmate-search-java/) | Phase 2: the same `/search` contract in Spring Boot + JPA + Feign |
 | [trailmate-agent/](trailmate-agent/) | Phase 3: the tool-using agent and its chat UI |
 | [trailmate-observability/](trailmate-observability/) | Phase 4: shared logging, request-id middleware, and Langfuse tracing |
+| [pyproject.toml](pyproject.toml) · `uv.lock` | The **uv workspace**: the six Python services share one `.venv` and one lockfile at the repo root. Install with `uv sync --all-packages`; `uv run …` works from each service folder |
 | [infra/](infra/) | docker-compose for pgvector (Phase 2) and Langfuse (Phase 4). Every secret is a `${VAR}` generated locally |
 | [data/phase-2/](data/phase-2/) | The 16 sample trails, test queries, and the chunking guide |
 | [docs/phase-1/BUILD-GUIDE.md](docs/phase-1/BUILD-GUIDE.md) | **The learning guide.** What was built, step by step and day by day, with concepts, decisions, exercises, and self-check questions. |
@@ -43,7 +44,7 @@ The quick version for Phases 2–4 together: [docs/RUN-PHASES-2-4.md](docs/RUN-P
 
 ## Prerequisites
 
-- [uv](https://docs.astral.sh/uv/) 0.13+ (it installs and manages Python 3.14 for you)
+- [uv](https://docs.astral.sh/uv/) 0.13+ (it installs and manages Python 3.14 for you). From the repo root, `uv sync --all-packages` builds the one shared `.venv` for every Python service (about 1 GB, mostly PyTorch). Don't run a plain `uv sync` inside a service folder: it removes the other services' packages from the shared `.venv`
 - [Ollama](https://ollama.com/download), running locally
 - ~5 GB of free disk space for two small local models
 - Optional: Docker (pgvector and Langfuse), JDK 21 (the Java service)

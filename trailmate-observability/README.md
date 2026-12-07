@@ -15,7 +15,7 @@ Rules it enforces by design:
 
 ## Used by
 
-`trailmate-workflow` (Phase 1), `trailmate-embedder`, `trailmate-search`, `trailmate-agent`. Each depends on it as an editable path dependency.
+`trailmate-workflow` (Phase 1), `trailmate-embedder`, `trailmate-search`, `trailmate-agent`. Each depends on it as a uv workspace dependency (`{ workspace = true }`), installed editable.
 
 ## Test
 

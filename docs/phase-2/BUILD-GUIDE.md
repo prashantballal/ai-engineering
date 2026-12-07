@@ -110,7 +110,7 @@ uv add --dev pytest anyio httpx ruff mypy
 
 - `sentence-transformers` pulls in PyTorch and Hugging Face's libraries. That's the biggest download of the phase (PyTorch alone is about 127 MB on Windows).
 - `[project.scripts] trailmate-embedder = "trailmate_embedder:main"` gives you a real command. `main()` reads the settings and calls `uvicorn.run(...)` on `127.0.0.1:8001`.
-- The `trailmate-observability` dependency you'll see in [pyproject.toml](../../trailmate-embedder/pyproject.toml) was added in **Phase 4** (JSON logs and request ids). It's a local path dependency, so the whole repo must be present for `uv sync` to work.
+- The `trailmate-observability` dependency you'll see in [pyproject.toml](../../trailmate-embedder/pyproject.toml) was added in **Phase 4** (JSON logs and request ids). It's a workspace dependency (the repo root's `pyproject.toml` makes the six Python services one uv workspace, with one `.venv` and one `uv.lock`), so the whole repo must be present for `uv sync` to work.
 
 ### 1.2 The model behind a tiny interface
 
@@ -1343,7 +1343,7 @@ Checks run on the build Mac: `ruff check` on all three Python services ("All che
 
 | Task | Command (from the folder named) |
 |---|---|
-| Install / update a service's environment | `uv sync` (in each Python service folder) |
+| Install / update the environment | `uv sync --all-packages` (from anywhere in the repo: one shared `.venv` at the root) |
 | Start the embedder | `trailmate-embedder/`: `uv run trailmate-embedder` (:8001) |
 | Show the chunks | `trailmate-ingest/`: `uv run trailmate-ingest --dry-run` |
 | Build the JSONL index | `trailmate-ingest/`: `uv run trailmate-ingest --target jsonl` |

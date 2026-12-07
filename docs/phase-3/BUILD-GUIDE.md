@@ -138,11 +138,12 @@ The result in [pyproject.toml](../../trailmate-agent/pyproject.toml):
 trailmate-agent = "trailmate_agent:main"
 
 [tool.uv.sources]
-trailmate-workflow = { path = "../trailmate-workflow", editable = true }
-trailmate-observability = { path = "../trailmate-observability", editable = true }   # Phase 4
+trailmate-workflow = { workspace = true }
+trailmate-observability = { workspace = true }   # Phase 4
 ```
 
-- **`editable = true`** means the agent imports Phase 1's live source. A fix in a Phase 1 guardrail reaches the agent with no reinstall.
+- **Editable** means the agent imports Phase 1's live source. A fix in a Phase 1 guardrail reaches the agent with no reinstall.
+- `uv add --editable ../trailmate-workflow` first wrote a path source (`{ path = "../trailmate-workflow", editable = true }`). The repo later became a **uv workspace**: the root [pyproject.toml](../../pyproject.toml) lists all six Python services, which share one `.venv` and one `uv.lock`. A source then reads `{ workspace = true }`, and workspace members are always installed editable.
 - **`[project.scripts]`** gives you the `uv run trailmate-agent` command. It starts uvicorn on `127.0.0.1:8010` ([`__init__.py`](../../trailmate-agent/src/trailmate_agent/__init__.py)).
 - `trailmate-observability` arrived in Phase 4. It's listed here so you aren't surprised by it; the [Phase 4 walkthrough](../phase-4/WALKTHROUGH.md) covers it.
 
@@ -1296,7 +1297,7 @@ uv run python scripts/decision_check.py --runs 2        # → 16/16 when this wa
 
 | Task | Command (from `trailmate-agent/`) |
 |---|---|
-| Install / update the environment | `uv sync` |
+| Install / update the environment | `uv sync --all-packages` (one shared `.venv` at the repo root) |
 | Tests / lint / types | `uv run pytest -q` · `uv run ruff check .` · `uv run mypy src` |
 | Start the agent, straight to Ollama | `LITELLM_BASE_URL=http://127.0.0.1:11434/v1 LITELLM_API_KEY=ollama AGENT_TIER=qwen3:4b-instruct uv run trailmate-agent` |
 | Start the agent, through the Phase 1 proxy | `uv run trailmate-agent` (with `LITELLM_API_KEY` set to your key: see the run guides) |

@@ -55,8 +55,8 @@ Everything listens on `127.0.0.1` (this laptop only). Once installed, nothing ne
 | PowerShell 7, Windows Terminal, winget, `curl.exe` | The shell, the terminal, the installer, HTTP requests | Built in, or already installed | ✅ (PowerShell 7.6.10) |
 | uv | Installs Python and every Python package; runs the LiteLLM proxy | [Step 2](#step-2-install-uv) | — |
 | Ollama | Runs the language models locally | [Step 3](#step-3-install-ollama) | — |
-| Python 3.14 | Runs TrailMate | Automatic: `uv sync` downloads it | — |
-| TrailMate's packages | FastAPI, LangGraph, LangChain, … (pinned in `uv.lock`) | Automatic: `uv sync` ([Step 4](#step-4-install-trailmates-python-packages)) | — |
+| Python 3.14 | Runs TrailMate | Automatic: `uv sync --all-packages` downloads it | — |
+| TrailMate's packages | FastAPI, LangGraph, LangChain, … (pinned in the repo root's `uv.lock`) | Automatic: `uv sync --all-packages` ([Step 4](#step-4-install-trailmates-python-packages)) | — |
 | `llama3.2:1b` and `qwen3:4b-instruct` | The `fast` and `smart` tiers (3.8 GB together) | [Step 5](#step-5-download-the-two-models) | — |
 | Python 3.12 and LiteLLM 1.110.0 | The proxy, in its own isolated environment | Automatic on the first proxy start ([Step 8](#step-8-first-proxy-run-one-time)) | — |
 | A browser | Optional: shows the graph on [mermaid.live](https://mermaid.live) and the API docs | Edge is built in | ✅ |
@@ -71,7 +71,7 @@ Windows can't run the Mac's `.sh` scripts, so the project ships Python versions 
 
 | Task | Mac (zsh) | Windows (PowerShell 7) |
 |---|---|---|
-| Go to the project | `cd ~/IterForge/"AI Engineer"/ai-engineering/trailmate-workflow` | `Set-Location C:\dev\ai-engineering\trailmate-workflow` |
+| Go to the project | `cd ~/IterForge/"AI Engineer"/ai-engineering/trailmate-workflow` | `Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow` |
 | Set a variable for this terminal | `export UV_OFFLINE=1` | `$env:UV_OFFLINE = "1"` |
 | Remove it | `unset UV_OFFLINE` | `Remove-Item Env:UV_OFFLINE` |
 | Send an HTTP request | `curl …` | `curl.exe …` (Windows' own curl) |
@@ -115,7 +115,7 @@ $env:PYTHONUTF8                    # → 1
 
 Keep the project out of OneDrive-synced folders such as Desktop and Documents. OneDrive would try to sync the thousands of files in `.venv`, and can lock them while TrailMate runs.
 ```powershell
-New-Item -ItemType Directory -Force C:\dev | Out-Null
+New-Item -ItemType Directory -Force C:\1-PROJECTS\AI-ENGINEERING | Out-Null
 ```
 
 ### 0.5 Optional: allow long file paths (needs administrator rights)
@@ -145,18 +145,18 @@ ls -lh ~/Desktop/ai-engineering.zip         # → about 700K
 
 **On Windows**, in PowerShell (adjust the first path if you saved the zip somewhere other than Downloads):
 ```powershell
-Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\dev
-Set-Location C:\dev\ai-engineering\trailmate-workflow
+Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\1-PROJECTS\AI-ENGINEERING
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow
 Get-ChildItem -Force -Name
 ```
-You should see: `.env.example`, `.python-version`, `litellm`, `pyproject.toml`, `README.md`, `scripts`, `src`, `tests`, `uv.lock`. There's **no** `.venv` and **no** `.env` yet.
+You should see: `.env.example`, `.python-version`, `litellm`, `pyproject.toml`, `README.md`, `scripts`, `src`, `tests`. There's **no** `.env` yet, and no `.venv` in the repo root (`C:\1-PROJECTS\AI-ENGINEERING\ai-engineering`, where the shared `uv.lock` lives).
 
-**Every command from here on runs in `C:\dev\ai-engineering\trailmate-workflow`.**
+**Every command from here on runs in `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow`.**
 
 **Optional shortcut:** after this, typing `tm` in any new window jumps to the folder.
 ```powershell
 if (-not (Test-Path $PROFILE)) { New-Item -ItemType File -Force $PROFILE | Out-Null }
-Add-Content $PROFILE 'function tm { Set-Location C:\dev\ai-engineering\trailmate-workflow }'
+Add-Content $PROFILE 'function tm { Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow }'
 ```
 Open a new window and type `tm`. If PowerShell then complains that running scripts is disabled, your company restricts profile scripts: skip the shortcut and use the `Set-Location` command instead.
 
@@ -207,9 +207,10 @@ Alternatively: `winget install --id Ollama.Ollama -e`. Afterwards, check that `o
 ## Step 4: Install TrailMate's Python packages
 
 ```powershell
-uv sync
+uv sync --all-packages
 ```
-- The first time, uv downloads Python 3.14 and installs about 60 packages at the exact versions in `uv.lock`, into `.venv\`. This takes 1–3 minutes; Windows Defender scanning the new files makes the first run slower.
+- The first time, uv downloads Python 3.14 and installs about 120 packages for all six Python services at the exact versions in the root `uv.lock`, into the shared `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\.venv\`. That includes PyTorch for Phase 2's embedder: allow 3–10 minutes and about 1 GB; Windows Defender scanning the new files makes the first run slower.
+- **Always use `--all-packages`.** A plain `uv sync` inside one service folder makes the shared `.venv` match that service only, removing the other services' packages. `uv run …` is always safe: it only adds what's missing.
 - It's safe to run again at any time. It only changes what's missing.
 
 **Check:**
@@ -326,7 +327,7 @@ curl.exe -s http://127.0.0.1:11434/api/version
 
 **Pane 1, the proxy:**
 ```powershell
-tm                                    # or: Set-Location C:\dev\ai-engineering\trailmate-workflow
+tm                                    # or: Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow
 uv run python scripts/run_proxy.py
 ```
 Wait for `Uvicorn running on http://127.0.0.1:4000`.
@@ -431,7 +432,7 @@ Everything runs on this laptop. After one full rehearsal, every download is cach
 | `[Errno 10048] error while attempting to bind on address` | Another program is using the port, often a copy you started earlier. `Get-NetTCPConnection -LocalPort 8000 -State Listen` shows its `OwningProcess`. Stop it with Ctrl + C in its pane, or `Stop-Process -Id <that number>`. |
 | `curl: (7) Failed to connect to 127.0.0.1 port 11434` | Ollama isn't running: start **Ollama** from the Start menu. |
 | The proxy log says a model was not found | Pull it: [Step 5](#step-5-download-the-two-models). |
-| `uv sync` fails with "The process cannot access the file because it is being used by another process" | The API or the proxy is running from this environment. Stop them with Ctrl + C, then run `uv sync` again. |
+| `uv sync` fails with "The process cannot access the file because it is being used by another process" | A TrailMate service is running from the shared environment. Stop them with Ctrl + C, then run `uv sync --all-packages` again. |
 | Certificate errors while downloading (`invalid peer certificate`, `UnknownIssuer`) | A company network inspects encrypted traffic. Tell uv to use Windows' certificate store: `[Environment]::SetEnvironmentVariable('UV_SYSTEM_CERTS', '1', 'User')`, open a new window, and retry. If Ollama can't download either, ask IT for the proxy settings. |
 | `UnicodeEncodeError`, or `?` where ✓ │ ⟲ should be | Do [Step 0.3](#03-make-python-use-utf-8-everywhere-recommended) (`PYTHONUTF8`), then open new windows. |
 | An installation fails on a very long path | Do [Step 0.5](#05-optional-allow-long-file-paths-needs-administrator-rights), restart, and retry. |
@@ -443,9 +444,9 @@ Everything runs on this laptop. After one full rehearsal, every download is cach
 
 | What | Where |
 |---|---|
-| The project | `C:\dev\ai-engineering\trailmate-workflow` |
-| Your key and settings (private) | `C:\dev\ai-engineering\trailmate-workflow\.env` |
-| TrailMate's Python environment | `C:\dev\ai-engineering\trailmate-workflow\.venv` (delete it and run `uv sync` to rebuild) |
+| The project | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow` |
+| Your key and settings (private) | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow\.env` |
+| TrailMate's Python environment | `C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\.venv`, shared by every Python service (delete it and run `uv sync --all-packages` to rebuild) |
 | uv itself | `(Get-Command uv).Source` shows the path |
 | uv's download cache, including LiteLLM | `%LOCALAPPDATA%\uv\cache` (`uv cache dir`) |
 | Pythons downloaded by uv | `%APPDATA%\uv\python` (`uv python dir`) |
@@ -457,12 +458,12 @@ Everything runs on this laptop. After one full rehearsal, every download is cach
 
 When the project changes on the Mac, make a new zip there (the same command as in [Step 1](#step-1-copy-the-project-from-the-mac)), copy it over, and replace the old folder **without losing this laptop's key**:
 ```powershell
-Copy-Item C:\dev\ai-engineering\trailmate-workflow\.env $HOME\trailmate-key.env      # keep your key aside
-Remove-Item -Recurse -Force C:\dev\ai-engineering
-Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\dev
-Move-Item $HOME\trailmate-key.env C:\dev\ai-engineering\trailmate-workflow\.env       # put it back
-Set-Location C:\dev\ai-engineering\trailmate-workflow
-uv sync
+Copy-Item C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow\.env $HOME\trailmate-key.env      # keep your key aside
+Remove-Item -Recurse -Force C:\1-PROJECTS\AI-ENGINEERING\ai-engineering
+Expand-Archive -Path "$HOME\Downloads\ai-engineering.zip" -DestinationPath C:\1-PROJECTS\AI-ENGINEERING
+Move-Item $HOME\trailmate-key.env C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow\.env       # put it back
+Set-Location C:\1-PROJECTS\AI-ENGINEERING\ai-engineering\trailmate-workflow
+uv sync --all-packages
 uv run pytest -q
 ```
 Stop the API and the proxy first, or Windows won't let you delete the folder.

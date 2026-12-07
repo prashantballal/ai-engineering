@@ -210,8 +210,9 @@ def load_catalog(path: Path = Path("books.json")) -> list[dict]:
 | `uvx tool` | Run a tool in its own throwaway env (TrailMate runs LiteLLM this way) |
 
 - **Src layout** (`src/<package>/`): you can only import the package once it's installed, so tests exercise what you ship. `uv init --package` creates it.
-- **`[project.scripts]`:** `name = "pkg.module:function"` creates a command. Run `uv sync` after adding one.
-- **`[tool.uv.sources]`:** path dependencies between local packages. The agent depends on the workflow and observability this way: [trailmate-agent/pyproject.toml](trailmate-agent/pyproject.toml).
+- **`[project.scripts]`:** `name = "pkg.module:function"` creates a command. Run `uv sync --all-packages` after adding one.
+- **uv workspace:** the repo root's [pyproject.toml](pyproject.toml) lists the six Python services as members, so they share one `.venv` and one `uv.lock` at the root. Sync with `uv sync --all-packages`; a plain `uv sync` in one service folder removes the others' packages.
+- **`[tool.uv.sources]`:** `name = { workspace = true }` points a dependency at another member. The agent depends on the workflow and observability this way: [trailmate-agent/pyproject.toml](trailmate-agent/pyproject.toml).
 - **Pydantic v2:**
   - `BaseModel` validates when it's built.
   - `Field(min_length=…, ge=…, le=…)` adds rules; `X | None = None` makes a field optional; models can nest.
@@ -608,7 +609,7 @@ return graph.compile()
 ### Key commands (from `trailmate-workflow/`)
 
 ```bash
-uv sync
+uv sync --all-packages
 ollama pull llama3.2:1b && ollama pull qwen3:4b-instruct
 uv run python scripts/setup_env.py              # writes LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY} into .env, never printed
 uv run python scripts/run_proxy.py              # terminal 1: LiteLLM on :4000
@@ -838,7 +839,7 @@ def route_after_agent(state) -> Literal["tools", "clarify", "output_guardrail"]:
 ### Key commands (from `trailmate-agent/`; needs the proxy, search and embedder running)
 
 ```bash
-uv sync
+uv sync --all-packages
 uv run trailmate-agent                                   # :8010; open http://127.0.0.1:8010 for the chat UI
 curl -s -X POST 127.0.0.1:8010/chat -H 'content-type: application/json' \
   -d '{"message":"a short flat walk for a toddler"}' | jq '{decisions, searches, response}'

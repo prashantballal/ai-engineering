@@ -406,7 +406,7 @@ graph TD;
 
 ### 2.5 `uv run trailmate graph`
 
-[cli.py](../../trailmate-workflow/src/trailmate_workflow/cli.py) plus `[project.scripts] trailmate = "trailmate_workflow.cli:main"` in `pyproject.toml` gives you a real command. Run `uv sync` once after adding a script entry.
+[cli.py](../../trailmate-workflow/src/trailmate_workflow/cli.py) plus `[project.scripts] trailmate = "trailmate_workflow.cli:main"` in `pyproject.toml` gives you a real command. Run `uv sync --all-packages` once after adding a script entry.
 - It prints `build_graph().get_graph().draw_mermaid()`, which is text computed locally.
 - `draw_mermaid_png()` is deliberately **not** used: by default it sends your graph to the external mermaid.ink web service.
 
@@ -446,8 +446,8 @@ Real output (Day 2): three messages, three paths.
 - **Substring matching** (`"hi" in text`) matches inside "this" and "hiking". Always use `\b…\b`.
 - **Rule-order bugs.** Put trail before reject and "write a Python script to scrape trail data" becomes a trail question. The order is policy; test it.
 - **Over-broad reject words** (`function`, `code`, `tomorrow`, `kill`) silently refuse real hiking questions. Keep reject narrow, and test the messages it must *not* catch as well as the ones it must.
-- **`uv run trailmate` says "not found"** after you add `[project.scripts]`. Run `uv sync` so the entry point gets installed.
-- **VS Code shows "package not installed" hints** in `pyproject.toml`. Select the interpreter at `trailmate-workflow/.venv/bin/python`.
+- **`uv run trailmate` says "not found"** after you add `[project.scripts]`. Run `uv sync --all-packages` so the entry point gets installed.
+- **VS Code shows "package not installed" hints** in `pyproject.toml`. Select the interpreter at `.venv/bin/python` in the repo root (Windows: `.venv\Scripts\python.exe`). All six Python services share it: the root `pyproject.toml` makes them one uv workspace.
 
 ### Day 2: try it yourself
 
@@ -1287,7 +1287,7 @@ If replies say "I can't reach my trail model" and the `trail_reply` step shows `
 
 | Task | Command (from `trailmate-workflow/`) |
 |---|---|
-| Install / update the environment | `uv sync` |
+| Install / update the environment | `uv sync --all-packages` (one shared `.venv` at the repo root) |
 | Pull the models | `./scripts/pull-models.sh` |
 | Create `.env` with your own key | `uv run python scripts/setup_env.py` |
 | Start the proxy / warm the models | `uv run python scripts/run_proxy.py` · `uv run python scripts/warm_up.py` (macOS shortcuts: `./scripts/run-proxy.sh` · `./scripts/warm-up.sh`) |

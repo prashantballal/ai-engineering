@@ -55,7 +55,7 @@ Everything listens on `127.0.0.1` (this Mac only). After the first downloads, no
 | What | Why | How it gets installed | On this Mac |
 |---|---|---|---|
 | Homebrew, uv | Install tools; uv installs Python and every package | [Phase 1, Steps 2–3](../phase-1/RUN-ON-MAC.md#step-2-homebrew) | ✅ uv 0.13.7 |
-| Python 3.14 and the packages (FastAPI, sentence-transformers, PyTorch, numpy, psycopg, …) | Run the three Python projects | Automatic: `uv sync` ([Step 3](#step-3-install-the-python-packages-and-run-the-tests)) | ✅ |
+| Python 3.14 and the packages (FastAPI, sentence-transformers, PyTorch, numpy, psycopg, …) | Run the three Python projects | Automatic: `uv sync --all-packages` ([Step 3](#step-3-install-the-python-packages-and-run-the-tests)) | ✅ |
 | The two models (about 180 MB) | Vectors and reranking | Automatic: the embedder's first start ([Step 4](#step-4-start-the-embedder)) | ✅ cached |
 | JDK 21 | Compiles and runs the Java service | [Step 8](#step-8-java-21-and-the-java-tests) | ✅ OpenJDK 21.0.13 |
 | Gradle 9.9.2 and the Java libraries | Build the Java service | Automatic: `./gradlew` downloads them into `~/.gradle` | ✅ |
@@ -105,15 +105,13 @@ source ~/.zshrc
 
 ## Step 3: Install the Python packages and run the tests
 
-Each Python service has its own environment. `trailmate-observability` (a Phase 4 package the embedder and search import) is installed automatically as a local dependency.
+All six Python services share one environment, the repo root's `.venv` (a uv workspace). `trailmate-observability` (a Phase 4 package the embedder and search import) is installed with them.
 
 ```bash
-(cd trailmate-embedder && uv sync)
-(cd trailmate-ingest && uv sync)
-(cd trailmate-search && uv sync)
+uv sync --all-packages
 ```
 
-- **First time:** uv downloads Python 3.14 if needed and installs everything from each `uv.lock`. The embedder is the big one: PyTorch and sentence-transformers. Allow 2–5 minutes.
+- **First time:** uv downloads Python 3.14 if needed and installs everything from the root `uv.lock`. The embedder is the big one: PyTorch and sentence-transformers. Allow 2–5 minutes.
 - **Already installed:** it finishes in well under a second.
 
 **Run the tests.** None of them needs a model, a server or a database:
@@ -462,7 +460,7 @@ For Gradle, add `--offline`: `./gradlew --offline test`.
 | The JSONL index (generated) | `data/index/chunks.jsonl`, `data/index/trails.json` |
 | Your database password (private) | `infra/.env` |
 | The database schema | `infra/postgres/init/001_schema.sql` |
-| Each Python environment | `trailmate-embedder/.venv`, `trailmate-ingest/.venv`, `trailmate-search/.venv` (delete one and `uv sync` to rebuild) |
+| The Python environment | `ai-engineering/.venv`, shared by every Python service (delete it and run `uv sync --all-packages` to rebuild) |
 | The models | `~/.cache/huggingface/hub` |
 | Gradle and the Java libraries | `~/.gradle` |
 | Java build output and test report | `trailmate-search-java/build/` |
