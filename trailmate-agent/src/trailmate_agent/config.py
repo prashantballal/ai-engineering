@@ -1,9 +1,12 @@
 """Settings, read from the environment or a local .env file (the environment wins)."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[3]  # ai-engineering/
 
 
 class Settings(BaseSettings):
@@ -37,6 +40,12 @@ class Settings(BaseSettings):
     max_input_chars: int = 1000
     stream_holdback_chars: int = 48
     history_messages: int = 12  # earlier messages of the conversation sent to the model
+    # Where conversations are saved (SQLite), so the chat page's history survives restarts.
+    # ":memory:" keeps them in this process only (the tests use that).
+    conversations_db: str = str(ROOT / "data/agent/conversations.sqlite3")
+    # Langfuse's address, for the chat page's "View in Langfuse" links. The same variable the
+    # Langfuse client reads; the links appear only while tracing is on.
+    langfuse_base_url: str = Field(default="", validation_alias="LANGFUSE_BASE_URL")
 
 
 @lru_cache

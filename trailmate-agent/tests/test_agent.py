@@ -17,7 +17,7 @@ from trailmate_agent.nodes import FALLBACK_REPLY
 from trailmate_agent.state import initial_state
 from trailmate_agent.tools import CLARIFY_TOOL, SEARCH_TOOL, summarize_results
 
-SETTINGS = Settings(_env_file=None)
+SETTINGS = Settings(_env_file=None, conversations_db=":memory:")
 LONG_ANSWER = (
     "Cascade Falls Extension is the quieter choice: 5.5 km with a gentle climb "
     "to a second viewpoint above the falls, and dogs are welcome on a leash."

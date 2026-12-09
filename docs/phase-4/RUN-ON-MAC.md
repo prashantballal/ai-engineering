@@ -284,7 +284,7 @@ curl -s -i http://127.0.0.1:8010/chat -H 'content-type: application/json' \
 
 - `-i` shows the response headers. Look for `x-request-id: feedface000000000000000000000001`: the agent reused your id.
 - The JSON body's `request_id` is the same id.
-- You can also chat at [http://127.0.0.1:8010](http://127.0.0.1:8010). Each reply's id is in the `done` event and the `X-Request-ID` response header.
+- You can also chat at [http://127.0.0.1:8010](http://127.0.0.1:8010). Each answer's trace panel shows its **Request ID** and, with `app.env` loaded, a **View in Langfuse ↗** link to its trace. The id is also in the `done` event and the `X-Request-ID` response header.
 
 ## Step 10: Follow the log trail
 

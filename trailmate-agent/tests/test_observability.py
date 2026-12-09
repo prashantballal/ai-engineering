@@ -22,7 +22,7 @@ from trailmate_agent.builder import build_agent_graph
 from trailmate_agent.config import Settings
 from trailmate_agent.tracing import trace_mask
 
-SETTINGS = Settings(_env_file=None)
+SETTINGS = Settings(_env_file=None, conversations_db=":memory:")
 RID = "0123456789abcdef0123456789abcdef"
 FAKE_EMAIL = "hiker@example.com"  # example.com is reserved for documentation
 

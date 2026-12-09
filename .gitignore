@@ -21,3 +21,6 @@ data/index/
 
 # Phase 4: generated Langfuse secrets (infra/langfuse/make_env.py)
 infra/langfuse/app.env
+
+# Phase 3 agent: saved chat history (SQLite; redacted text, but still personal)
+data/agent/

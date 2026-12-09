@@ -35,7 +35,7 @@ curl -s localhost:8010/chat -H 'content-type: application/json' -H 'X-Request-ID
      -d '{"message":"an easy waterfall walk where my dog is welcome"}'
 ```
 
-(Or use the chat UI at http://127.0.0.1:8010. Each reply's id is in the `done` event, and in the response header `X-Request-ID`.)
+(Or use the chat page at http://127.0.0.1:8010. Open an answer's trace panel: it shows the **Request ID** and a **View in Langfuse ↗** link straight to that trace. The id is also in the `done` event and the `X-Request-ID` response header.)
 
 **Say:** "Every TrailMate service accepts a caller's `X-Request-ID` or makes one, and forwards it on every call it makes. Langfuse's trace id *is* that id."
 

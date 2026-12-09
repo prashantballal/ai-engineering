@@ -5,78 +5,196 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrailMate</title>
 <style>
-  :root { --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --quiet: #6b6b66; --line: #e3e2dc;
-          --you: #1f6feb; --you-ink: #ffffff; --tool: #f0efe9; --error: #b42318; }
+  :root {
+    --bg: #f7f7f5; --side: #efeee9; --panel: #ffffff; --ink: #1d1d1b; --quiet: #6b6b66;
+    --line: #e3e2dc; --hover: #e6e5df; --accent: #2f6f4f; --accent-ink: #ffffff;
+    --you: #e9efe9; --error: #b42318; --warn: #b54708; --ok: #2f6f4f; --bar: #9cc3ad;
+    --code: #f0efe9;
+  }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecebe6; --quiet: #a3a29b; --line: #34332f;
-            --you: #3b82f6; --you-ink: #ffffff; --tool: #2a2a27; --error: #f97066; }
+    :root {
+      --bg: #171716; --side: #1f1f1d; --panel: #232321; --ink: #ecebe6; --quiet: #a3a29b;
+      --line: #34332f; --hover: #2c2c29; --accent: #5fae86; --accent-ink: #0f1a14;
+      --you: #263129; --error: #f97066; --warn: #fdb022; --ok: #5fae86; --bar: #3f6f56;
+      --code: #2a2a27;
+    }
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 760px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column;
-         padding: 0 16px; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 16px 0;
-           border-bottom: 1px solid var(--line); }
-  h1 { font-size: 20px; margin: 0; }
-  h1 span { color: var(--quiet); font-weight: 400; font-size: 14px; margin-left: 8px; }
-  button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-           border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
-  #log { flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 12px; }
-  .msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap;
-         overflow-wrap: anywhere; }
-  .you { align-self: flex-end; background: var(--you); color: var(--you-ink); }
-  .bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); }
-  .tool { align-self: flex-start; background: var(--tool); color: var(--quiet); font-size: 14px;
-          padding: 6px 12px; border-radius: 8px; }
-  .meta { align-self: flex-start; color: var(--quiet); font-size: 12px; margin-top: -6px; }
-  .error { color: var(--error); }
-  .empty { color: var(--quiet); text-align: center; margin-top: 15vh; }
-  form { display: flex; gap: 8px; padding: 16px 0 24px; position: sticky; bottom: 0; background: var(--bg); }
-  input { flex: 1; font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
-          background: var(--panel); color: var(--ink); min-width: 0; }
+  a { color: var(--accent); }
+  .app { display: flex; height: 100vh; }
+
+  /* ---------- sidebar ---------- */
+  #sidebar { width: 272px; flex: none; background: var(--side); border-right: 1px solid var(--line);
+             display: flex; flex-direction: column; min-height: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 14px 14px 6px; font-weight: 650; }
+  .brand .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--accent);
+                 color: var(--accent-ink); display: grid; place-items: center; font-size: 14px; }
+  .new-chat { margin: 8px 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px;
+              background: var(--panel); text-align: left; display: flex; gap: 8px; align-items: center; }
+  .new-chat:hover { background: var(--hover); }
+  #filter { margin: 4px 12px 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line);
+            background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+  #history { flex: 1; overflow-y: auto; padding: 0 8px 12px; }
+  .group { font-size: 12px; color: var(--quiet); padding: 12px 8px 4px; font-weight: 600; }
+  .conv { display: flex; align-items: center; border-radius: 8px; }
+  .conv:hover, .conv.active { background: var(--hover); }
+  .conv button.open { flex: 1; min-width: 0; text-align: left; padding: 7px 8px; font-size: 14px;
+                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv button.del { visibility: hidden; padding: 4px 8px; color: var(--quiet); font-size: 16px; }
+  .conv:hover button.del, .conv.active button.del { visibility: visible; }
+  .conv button.del:hover { color: var(--error); }
+  .side-empty { color: var(--quiet); font-size: 13px; padding: 12px 8px; }
+  .status { border-top: 1px solid var(--line); padding: 10px 14px; font-size: 12px; color: var(--quiet); }
+  .status .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px;
+                 background: var(--quiet); vertical-align: middle; }
+  .status .dot.on { background: var(--ok); }
+
+  /* ---------- main ---------- */
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+            border-bottom: 1px solid var(--line); min-height: 52px; }
+  #menu { display: none; font-size: 20px; padding: 2px 6px; }
+  #title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden;
+           text-overflow: ellipsis; }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--quiet);
+            cursor: pointer; user-select: none; }
+  .switch input { accent-color: var(--accent); }
+  #scroller { flex: 1; overflow-y: auto; }
+  #thread { max-width: 780px; margin: 0 auto; padding: 24px 20px 8px; display: flex;
+            flex-direction: column; gap: 22px; }
+
+  .welcome { text-align: center; margin-top: 12vh; }
+  .welcome h2 { font-size: 26px; margin: 0 0 6px; }
+  .welcome p { color: var(--quiet); margin: 0 0 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chips button { border: 1px solid var(--line); background: var(--panel); border-radius: 999px;
+                  padding: 7px 14px; font-size: 14px; }
+  .chips button:hover { background: var(--hover); }
+
+  .turn-user { align-self: flex-end; max-width: 80%; background: var(--you); padding: 9px 14px;
+               border-radius: 16px 16px 4px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .turn-bot { display: flex; gap: 12px; align-items: flex-start; }
+  .avatar { width: 28px; height: 28px; flex: none; border-radius: 8px; background: var(--accent);
+            color: var(--accent-ink); display: grid; place-items: center; font-size: 13px;
+            font-weight: 700; margin-top: 2px; }
+  .bot-body { flex: 1; min-width: 0; }
+  .reply { overflow-wrap: anywhere; }
+  .reply.plain { white-space: pre-wrap; }
+  .reply p { margin: 0 0 8px; } .reply p:last-child { margin-bottom: 0; }
+  .reply ul, .reply ol { margin: 4px 0 8px; padding-left: 22px; }
+  .reply.error { color: var(--error); }
+  .live { color: var(--quiet); font-size: 13px; display: flex; align-items: center; gap: 8px;
+          margin-top: 6px; }
+  .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line);
+             border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; }
+  .actions button { font-size: 12px; color: var(--quiet); padding: 3px 8px; border-radius: 6px; }
+  .actions button:hover { background: var(--hover); color: var(--ink); }
+  .summary { font-size: 12px; color: var(--quiet); }
+
+  /* ---------- trace panel ---------- */
+  .trace { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px;
+           background: var(--panel); padding: 12px 14px; font-size: 13px; }
+  .trace[hidden] { display: none; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px;
+           margin-bottom: 12px; }
+  .fact .k { color: var(--quiet); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .fact .v { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .fact code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .steps { display: flex; flex-direction: column; gap: 6px; }
+  .step { display: grid; grid-template-columns: 150px 1fr 64px; gap: 10px; align-items: center; }
+  .step .name { font-weight: 550; }
+  .step .outcome { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--code);
+                   color: var(--quiet); margin-left: 6px; font-weight: 400; }
+  .step .outcome.bad { color: var(--error); } .step .outcome.warn { color: var(--warn); }
+  .step .track { height: 8px; background: var(--code); border-radius: 4px; overflow: hidden; }
+  .step .fill { height: 100%; background: var(--bar); border-radius: 4px; min-width: 2px; }
+  .step .ms { text-align: right; color: var(--quiet); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .step-detail { grid-column: 1 / -1; color: var(--quiet); font-size: 12px; margin: -2px 0 4px 0;
+                 padding-left: 10px; border-left: 2px solid var(--line); }
+  .step-detail b { color: var(--ink); font-weight: 550; }
+  .trace-foot { margin-top: 12px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; }
+
+  /* ---------- composer ---------- */
+  .composer { padding: 10px 20px 18px; }
+  .box { max-width: 780px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px;
+         border: 1px solid var(--line); background: var(--panel); border-radius: 16px; padding: 8px 8px 8px 14px; }
+  .box:focus-within { border-color: var(--accent); }
+  #input { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--ink);
+           font: inherit; max-height: 200px; padding: 6px 0; }
+  #send { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+          font-size: 17px; flex: none; }
+  .hint { max-width: 780px; margin: 6px auto 0; text-align: center; font-size: 11px; color: var(--quiet); }
+
+  @media (max-width: 820px) {
+    #sidebar { position: fixed; inset: 0 auto 0 0; z-index: 10; transform: translateX(-100%);
+               transition: transform .2s; box-shadow: 0 0 40px rgba(0,0,0,.25); }
+    body.side-open #sidebar { transform: none; }
+    #menu { display: block; }
+    .step { grid-template-columns: 110px 1fr 54px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>TrailMate <span>Phase 3 agent</span></h1>
-    <button id="new" type="button">New conversation</button>
-  </header>
-  <section id="log" aria-live="polite">
-    <p class="empty" id="empty">Ask for a hike: "an easy lake walk with my dog", or just "recommend a trail".</p>
-  </section>
-  <form id="form">
-    <input id="input" autocomplete="off" maxlength="1000" placeholder="Message TrailMate" aria-label="Message">
-    <button id="send" type="submit">Send</button>
-  </form>
-</main>
+<div class="app">
+  <aside id="sidebar" aria-label="Conversations">
+    <div class="brand"><div class="logo">T</div>TrailMate</div>
+    <button class="new-chat" id="new" type="button">＋ New chat</button>
+    <input id="filter" type="search" placeholder="Search chats" aria-label="Search chats">
+    <nav id="history"></nav>
+    <div class="status" id="status"><span class="dot"></span>Connecting…</div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <button id="menu" type="button" aria-label="Show conversations">☰</button>
+      <div id="title">New chat</div>
+      <label class="switch" title="Expand every answer's trace"><input type="checkbox" id="showTraces"> Show traces</label>
+    </div>
+    <div id="scroller"><section id="thread" aria-live="polite"></section></div>
+    <div class="composer">
+      <form class="box" id="form">
+        <textarea id="input" rows="1" maxlength="1000" placeholder="Ask about a hike…" aria-label="Message"></textarea>
+        <button id="send" type="submit" aria-label="Send">↑</button>
+      </form>
+      <div class="hint">Enter to send · Shift+Enter for a new line · personal details are masked before they're saved</div>
+    </div>
+  </main>
+</div>
+
 <script>
-// One conversation = one thread_id, kept for this browser tab only.
-const log = document.getElementById("log"), input = document.getElementById("input");
-const send = document.getElementById("send");
-let threadId = newThreadId();
+// Everything model- or user-written is set with textContent, never innerHTML: it is never parsed as HTML.
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+};
+const ID = /^[A-Za-z0-9_-]{1,64}$/, TRACE_ID = /^[0-9a-f]{32}$/;
+const SUGGESTIONS = ["An easy lake walk with my dog", "A hard climb with a big view",
+                     "Something quiet with a waterfall", "Recommend a trail"];
+const NODE_LABEL = { receive: "Receive", input_guardrail: "Input guardrail", agent: "Agent (model)",
+  tools: "Trail search", clarify: "Clarifying question", blocked_reply: "Blocked reply",
+  output_guardrail: "Output guardrail", respond: "Respond" };
+const BAD = new Set(["fallback", "error", "block", "blocked", "retract", "replaced"]);
 
-function newThreadId() {
-  const id = crypto.randomUUID().replaceAll("-", "");
-  try { sessionStorage.setItem("trailmate-thread", id); } catch (e) { /* storage unavailable */ }
-  return id;
+const state = { threadId: null, conversations: [], config: {}, busy: false, abort: null };
+
+// ------------------------------------------------------------------ server calls
+async function api(path, options) {
+  const response = await fetch(path, options);
+  if (!response.ok && response.status !== 204) throw new Error(`HTTP ${response.status}`);
+  return response.status === 204 ? null : response.json();
 }
-try { threadId = sessionStorage.getItem("trailmate-thread") || threadId; } catch (e) { /* ignore */ }
 
-function add(kind, text) {
-  document.getElementById("empty")?.remove();
-  const el = document.createElement("div");
-  el.className = kind;
-  el.textContent = text;  // textContent, never innerHTML: model text is never parsed as HTML
-  log.appendChild(el);
-  el.scrollIntoView({ block: "end" });
-  return el;
-}
-
-// Server-Sent Events over a POST: read the body as a stream and split it on blank lines.
-async function* sseEvents(response) {
+async function* sseEvents(response) {  // Server-Sent Events over a POST: split the body on blank lines
   const reader = response.body.getReader(), decoder = new TextDecoder();
   let buffer = "";
   for (;;) {
@@ -86,7 +204,7 @@ async function* sseEvents(response) {
     let end;
     while ((end = buffer.indexOf("\n\n")) >= 0) {
       const block = buffer.slice(0, end); buffer = buffer.slice(end + 2);
-      let event = "message", data = [];
+      let event = "message"; const data = [];
       for (const line of block.split("\n")) {
         if (line.startsWith(":")) continue;  // keep-alive ping
         if (line.startsWith("event:")) event = line.slice(6).trim();
@@ -97,55 +215,403 @@ async function* sseEvents(response) {
   }
 }
 
-async function chat(message) {
-  add("msg you", message);
-  const bot = add("msg bot", "…");
-  let shown = "", tool = null;
-  const started = performance.now();
-  try {
-    const response = await fetch("/chat/stream", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message, thread_id: threadId }),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    for await (const { event, data } of sseEvents(response)) {
-      if (event === "token") { shown += data.text; bot.textContent = shown; }
-      else if (event === "retract") { shown = data.replacement; bot.textContent = shown; }
-      else if (event === "tool") {
-        if (data.status === "start") tool = add("tool", "Searching trails…");
-        else if (data.status === "done") tool.textContent = "Searched trails: " + (data.results.join(", ") || "no matches")
-          + (data.close_call ? " (close call)" : "");
-        else tool.textContent = "Trail search is unavailable";
-        log.appendChild(bot);  // keep the reply below the tool line
-      }
-      else if (event === "done") {
-        bot.textContent = data.response;  // authoritative, whatever streamed before
-        const secs = ((performance.now() - started) / 1000).toFixed(1);
-        add("meta", `${data.decisions.join(" → ") || data.route} · ${secs} s`);
-      }
-      else if (event === "error") { bot.textContent = data.message; bot.classList.add("error"); }
-    }
-  } catch (err) {
-    bot.textContent = "Can't reach TrailMate: " + err.message;
-    bot.classList.add("error");
+// ------------------------------------------------------------------ sidebar
+function groupOf(seconds) {
+  const day = 86400000, now = new Date(), t = seconds * 1000;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (t >= today) return "Today";
+  if (t >= today - day) return "Yesterday";
+  if (t >= today - 7 * day) return "Previous 7 days";
+  return "Older";
+}
+
+function renderHistory() {
+  const nav = $("history"), query = $("filter").value.trim().toLowerCase();
+  nav.replaceChildren();
+  const shown = state.conversations.filter((c) => !query || c.title.toLowerCase().includes(query));
+  if (!shown.length) {
+    nav.appendChild(el("div", "side-empty", query ? "No chats match." : "Your chats will appear here."));
+    return;
+  }
+  let group = null;
+  for (const conv of shown) {
+    const name = groupOf(conv.updated_at);
+    if (name !== group) { nav.appendChild(el("div", "group", name)); group = name; }
+    const row = el("div", "conv" + (conv.id === state.threadId ? " active" : ""));
+    const open = el("button", "open", conv.title);
+    open.type = "button"; open.title = conv.title;
+    open.addEventListener("click", () => openConversation(conv.id));
+    const del = el("button", "del", "×");
+    del.type = "button"; del.title = "Delete chat"; del.setAttribute("aria-label", "Delete " + conv.title);
+    del.addEventListener("click", () => deleteConversation(conv));
+    row.append(open, del);
+    nav.appendChild(row);
   }
 }
 
-document.getElementById("form").addEventListener("submit", async (e) => {
+async function refreshHistory() {
+  try { state.conversations = await api("/conversations"); } catch { /* keep the old list */ }
+  renderHistory();
+}
+
+async function deleteConversation(conv) {
+  if (!confirm(`Delete "${conv.title}"? This can't be undone.`)) return;
+  try { await api(`/conversations/${conv.id}`, { method: "DELETE" }); } catch { /* already gone */ }
+  if (conv.id === state.threadId) newChat();
+  refreshHistory();
+}
+
+function renderStatus() {
+  const box = $("status"), cfg = state.config;
+  box.replaceChildren();
+  const dot = el("span", "dot" + (cfg.status === "ok" ? " on" : ""));
+  box.append(dot, cfg.status === "ok" ? `Agent online · tier ${cfg.tier}` : "Agent offline");
+  box.appendChild(el("br"));
+  if (cfg.langfuse_url) {
+    const ok = cfg.langfuse_status === "ok";
+    box.append(ok ? "Tracing on · " : `Tracing on, but Langfuse said ${cfg.langfuse_status || "nothing"} · `);
+    const link = el("a", null, "Open Langfuse");
+    link.href = cfg.langfuse_url; link.target = "_blank"; link.rel = "noopener";
+    box.appendChild(link);
+  } else {
+    box.append("Langfuse tracing off");
+  }
+}
+
+// ------------------------------------------------------------------ conversation view
+function setTitle(text) { $("title").textContent = text; document.title = text === "New chat" ? "TrailMate" : `${text} · TrailMate`; }
+
+function welcome() {
+  const box = el("div", "welcome");
+  box.append(el("h2", null, "Where do you want to hike?"),
+             el("p", null, "Tell TrailMate the length, difficulty, scenery, or whether your dog is coming."));
+  const chips = el("div", "chips");
+  for (const text of SUGGESTIONS) {
+    const chip = el("button", null, text); chip.type = "button";
+    chip.addEventListener("click", () => submit(text));
+    chips.appendChild(chip);
+  }
+  box.appendChild(chips);
+  return box;
+}
+
+function newChat() {
+  if (state.busy) return;
+  state.threadId = null;
+  history.replaceState(null, "", location.pathname);
+  $("thread").replaceChildren(welcome());
+  setTitle("New chat");
+  renderHistory();
+  closeSidebar();
+  $("input").focus();
+}
+
+async function openConversation(id) {
+  if (state.busy || !ID.test(id)) return;
+  let conv;
+  try { conv = await api(`/conversations/${id}`); }
+  catch { newChat(); return; }
+  state.threadId = id;
+  history.replaceState(null, "", `#c=${id}`);
+  setTitle(conv.title);
+  const thread = $("thread");
+  thread.replaceChildren();
+  for (const turn of conv.turns) {
+    thread.appendChild(el("div", "turn-user", turn.user));
+    const bot = botTurn();
+    showReply(bot, turn.reply, turn.details);
+    thread.appendChild(bot.root);
+  }
+  renderHistory();
+  closeSidebar();
+  scrollToEnd();
+}
+
+function scrollToEnd() { const s = $("scroller"); s.scrollTop = s.scrollHeight; }
+
+// A tiny, safe formatter for replies: paragraphs, "- " / "1. " lists, **bold**. Built with DOM nodes.
+function formatInto(node, text) {
+  node.replaceChildren(); node.classList.remove("plain");
+  const inline = (parent, line) => {
+    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) parent.appendChild(el("strong", null, part.slice(2, -2)));
+      else if (part) parent.appendChild(document.createTextNode(part));
+    }
+  };
+  let list = null, para = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.trimEnd();
+    const bullet = line.match(/^\s*[-*•]\s+(.*)$/), numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (bullet || numbered) {
+      const kind = bullet ? "UL" : "OL";
+      if (!list || list.tagName !== kind) { list = el(kind.toLowerCase()); node.appendChild(list); }
+      const item = el("li"); inline(item, (bullet || numbered)[1]); list.appendChild(item);
+      para = null; continue;
+    }
+    list = null;
+    if (!line.trim()) { para = null; continue; }
+    if (!para) { para = el("p"); node.appendChild(para); } else { para.appendChild(el("br")); }
+    inline(para, line);
+  }
+}
+
+// ------------------------------------------------------------------ one assistant turn
+function botTurn() {
+  const root = el("div", "turn-bot");
+  const body = el("div", "bot-body");
+  const reply = el("div", "reply plain");
+  const live = el("div", "live");
+  const actions = el("div", "actions");
+  const trace = el("div", "trace");
+  trace.hidden = !$("showTraces").checked;
+  body.append(reply, live, actions, trace);
+  root.append(el("div", "avatar", "T"), body);
+  live.hidden = true; actions.hidden = true;
+  return { root, reply, live, actions, trace, steps: [], tools: [], details: null };
+}
+
+function setLive(bot, text) {
+  bot.live.hidden = !text;
+  bot.live.replaceChildren();
+  if (text) bot.live.append(el("span", "spinner"), text);
+}
+
+function showReply(bot, text, details) {
+  formatInto(bot.reply, text);
+  bot.details = details || null;
+  setLive(bot, "");
+  renderActions(bot, text);
+  renderTrace(bot);
+}
+
+function summaryOf(d) {
+  const parts = [];
+  if (d.decisions && d.decisions.length) parts.push(d.decisions.join(" → "));
+  if (d.searches) parts.push(`${d.searches} search${d.searches > 1 ? "es" : ""}`);
+  if (typeof d.total_ms === "number") parts.push(`${(d.total_ms / 1000).toFixed(1)} s`);
+  if (d.fallback_used) parts.push("fallback");
+  return parts.join(" · ");
+}
+
+function renderActions(bot, text) {
+  const a = bot.actions; a.replaceChildren(); a.hidden = false;
+  const copy = el("button", null, "Copy"); copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; } catch { copy.textContent = "Copy failed"; }
+    setTimeout(() => (copy.textContent = "Copy"), 1500);
+  });
+  a.appendChild(copy);
+  if (!bot.details) return;
+  const toggle = el("button", null, bot.trace.hidden ? "Show trace" : "Hide trace"); toggle.type = "button";
+  toggle.addEventListener("click", () => {
+    bot.trace.hidden = !bot.trace.hidden;
+    toggle.textContent = bot.trace.hidden ? "Show trace" : "Hide trace";
+  });
+  a.append(toggle, el("span", "summary", summaryOf(bot.details)));
+}
+
+function fact(key, value) {
+  const box = el("div", "fact");
+  box.appendChild(el("div", "k", key));
+  const v = el("div", "v");
+  if (value instanceof Node) v.appendChild(value); else v.textContent = value ?? "—";
+  box.appendChild(v);
+  return box;
+}
+
+// The trace panel: facts about the run, then one row per graph step with its share of the time.
+function renderTrace(bot) {
+  const d = bot.details || { trace: bot.steps };
+  const steps = d.trace || [];
+  const panel = bot.trace; panel.replaceChildren();
+  if (!steps.length) { panel.appendChild(el("div", "summary", "Waiting for the first step…")); return; }
+
+  const facts = el("div", "facts");
+  if (d.decisions) facts.appendChild(fact("Decisions", d.decisions.join(" → ") || "—"));
+  facts.appendChild(fact("Model", d.model || (d.tier ? `tier ${d.tier}` : "—")));
+  if (d.tier && d.model) facts.appendChild(fact("Tier", d.tier));
+  if (typeof d.searches === "number") facts.appendChild(fact("Searches", String(d.searches)));
+  if (typeof d.total_ms === "number") facts.appendChild(fact("Total time", `${(d.total_ms / 1000).toFixed(2)} s`));
+  if (d.fallback_used) facts.appendChild(fact("Fallback", "yes: the model call failed"));
+  panel.appendChild(facts);
+
+  const total = steps.reduce((sum, s) => sum + (s.duration_ms || 0), 0) || 1;
+  const list = el("div", "steps");
+  let agentTool = 0, searchNo = 0;
+  for (const step of steps) {
+    const row = el("div", "step");
+    const name = el("div", "name", NODE_LABEL[step.node] || step.node);
+    const tone = BAD.has(step.outcome) ? " bad" : step.outcome === "redact" ? " warn" : "";
+    const outcome = el("span", "outcome" + tone, step.outcome);
+    name.appendChild(outcome);
+    const track = el("div", "track"), fill = el("div", "fill");
+    fill.style.width = `${Math.max(1, (100 * (step.duration_ms || 0)) / total)}%`;
+    track.appendChild(fill);
+    row.append(name, track, el("div", "ms", formatMs(step.duration_ms)));
+    list.appendChild(row);
+
+    const detail = stepDetail(step, d, bot, () => agentTool++, () => searchNo++);
+    if (detail) list.appendChild(detail);
+  }
+  panel.appendChild(list);
+
+  const foot = el("div", "trace-foot");
+  if (d.request_id) {
+    const code = el("code", null, d.request_id);
+    foot.appendChild(fact("Request ID (= Langfuse trace ID)", code));
+    const template = state.config.langfuse_trace_url;  // .../project/<id>/traces/{trace_id}
+    if (template && TRACE_ID.test(d.request_id)) {
+      const link = el("a", null, "View in Langfuse ↗");
+      link.href = template.replace("{trace_id}", d.request_id);
+      link.target = "_blank"; link.rel = "noopener";
+      foot.appendChild(fact("Full trace", link));
+    }
+  }
+  if (foot.childNodes.length) panel.appendChild(foot);
+}
+
+function formatMs(ms) { return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms || 0)} ms`; }
+
+function stepDetail(step, d, bot, nextTool, nextSearch) {
+  const det = step.details || {}, lines = [];
+  const add = (label, value) => { const p = el("div"); p.append(el("b", null, label + ": "), value); lines.push(p); };
+  if (step.node === "agent") {
+    if (det.tool) {
+      const call = (d.tool_calls || [])[nextTool()];
+      add("Asked for", det.tool === "search_trails" ? "a trail search" : "a clarifying question");
+      if (call && call.query) add("Query", `"${call.query}"`);
+      if (call && call.question) add("Question", call.question);
+      if (call && call.reason) add("Why", call.reason);
+    } else if (det.error) add("Error", det.error);
+    if (det.stopped) add("Stopped", det.stopped);
+  } else if (step.node === "tools") {
+    const n = nextSearch();
+    const names = (d.search_results || [])[n] || (bot.tools[n] && bot.tools[n].results);
+    if (det.error) add("Error", `${det.error} (the model was told search is down)`);
+    else if (names) add("Found", names.length ? names.join(", ") : "no matches");
+    if (det.close_call) add("Close call", "the top two were nearly tied");
+  } else if (step.node === "input_guardrail" || step.node === "output_guardrail") {
+    if (det.reason) add("Reason", String(det.reason));
+    if (det.rules && det.rules.length) add("Rules", det.rules.join(", "));
+    if (det.redactions && det.redactions.length) add("Masked", det.redactions.join(", "));
+  }
+  if (!lines.length) return null;
+  const box = el("div", "step-detail"); box.append(...lines);
+  return box;
+}
+
+// ------------------------------------------------------------------ sending a message
+async function submit(text) {
+  const message = text.trim();
+  if (!message || state.busy) return;
+  const firstTurn = !state.threadId;
+  if (firstTurn) { state.threadId = crypto.randomUUID().replaceAll("-", ""); history.replaceState(null, "", `#c=${state.threadId}`); }
+  const thread = $("thread");
+  thread.querySelector(".welcome")?.remove();
+  thread.appendChild(el("div", "turn-user", message));
+  const bot = botTurn();
+  thread.appendChild(bot.root);
+  setLive(bot, "Thinking…");
+  if (firstTurn) setTitle(message.length > 50 ? message.slice(0, 49) + "…" : message);
+  scrollToEnd();
+  setBusy(true);
+
+  let shown = "";
+  state.abort = new AbortController();
+  try {
+    const response = await fetch("/chat/stream", {
+      method: "POST", headers: { "content-type": "application/json" }, signal: state.abort.signal,
+      body: JSON.stringify({ message, thread_id: state.threadId }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    for await (const { event, data } of sseEvents(response)) {
+      if (event === "token") { shown += data.text; bot.reply.textContent = shown; scrollToEnd(); }
+      else if (event === "retract") { shown = data.replacement; bot.reply.textContent = shown; }
+      else if (event === "step") {
+        bot.steps.push(data); renderTrace(bot);
+        if (data.node === "agent" && data.details && data.details.tool === "search_trails") setLive(bot, "Searching trails…");
+        else if (data.node === "tools") setLive(bot, "Reading the results…");
+      }
+      else if (event === "tool") {
+        if (data.status === "start") setLive(bot, "Searching trails…");
+        else if (data.status === "done") bot.tools.push({ results: data.results });
+        else bot.tools.push({ results: null });
+      }
+      else if (event === "done") {
+        const live = { request_id: data.request_id, decisions: data.decisions, searches: data.searches,
+                       tier: data.tier, model: data.model, fallback_used: data.fallback_used, trace: data.trace };
+        showReply(bot, data.response, live);
+        if (!data.blocked) upgradeDetails(bot);  // the saved turn adds the search queries and total time
+      }
+      else if (event === "error") { bot.reply.textContent = data.message; bot.reply.classList.add("error"); setLive(bot, ""); }
+    }
+  } catch (err) {
+    setLive(bot, "");
+    if (err.name === "AbortError") { bot.reply.textContent = (shown || "") + (shown ? "\n\n" : "") + "(stopped)"; }
+    else { bot.reply.textContent = "Can't reach TrailMate: " + err.message; bot.reply.classList.add("error"); }
+  } finally {
+    state.abort = null;
+    setBusy(false);
+    refreshHistory();
+    $("input").focus();
+  }
+}
+
+async function upgradeDetails(bot) {
+  try {
+    const conv = await api(`/conversations/${state.threadId}`);
+    const last = conv.turns[conv.turns.length - 1];
+    if (last && last.details && last.details.request_id === bot.details.request_id) {
+      bot.details = last.details;
+      renderActions(bot, last.reply);
+      renderTrace(bot);
+    }
+  } catch { /* the live trace is still shown */ }
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  const send = $("send");
+  send.textContent = busy ? "■" : "↑";
+  send.setAttribute("aria-label", busy ? "Stop" : "Send");
+  $("new").disabled = busy;
+}
+
+// ------------------------------------------------------------------ wiring
+function closeSidebar() { document.body.classList.remove("side-open"); }
+$("menu").addEventListener("click", () => document.body.classList.toggle("side-open"));
+$("new").addEventListener("click", newChat);
+$("filter").addEventListener("input", renderHistory);
+$("form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const message = input.value.trim();
-  if (!message) return;
-  input.value = ""; send.disabled = true;
-  await chat(message);
-  send.disabled = false; input.focus();
+  if (state.busy) { state.abort?.abort(); return; }
+  const input = $("input"), text = input.value;
+  input.value = ""; autosize();
+  submit(text);
 });
-document.getElementById("new").addEventListener("click", () => {
-  threadId = newThreadId();
-  log.replaceChildren();
-  add("empty", "New conversation. What kind of hike are you after?");
-  input.focus();
+const autosize = () => { const i = $("input"); i.style.height = "auto"; i.style.height = Math.min(i.scrollHeight, 200) + "px"; };
+$("input").addEventListener("input", autosize);
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); }
 });
-input.focus();
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSidebar(); });
+const traceToggle = $("showTraces");
+try { traceToggle.checked = localStorage.getItem("trailmate-traces") === "1"; } catch { /* storage off */ }
+traceToggle.addEventListener("change", () => {
+  try { localStorage.setItem("trailmate-traces", traceToggle.checked ? "1" : "0"); } catch { /* ignore */ }
+  document.querySelectorAll(".trace").forEach((t) => { t.hidden = !traceToggle.checked; });
+  document.querySelectorAll(".actions button:nth-child(2)").forEach((b) => { b.textContent = traceToggle.checked ? "Hide trace" : "Show trace"; });
+});
+
+(async function start() {
+  try { state.config = await api("/health"); } catch { state.config = {}; }
+  renderStatus();
+  await refreshHistory();
+  const fromHash = (location.hash.match(/^#c=([A-Za-z0-9_-]{1,64})$/) || [])[1];
+  if (fromHash && state.conversations.some((c) => c.id === fromHash)) openConversation(fromHash);
+  else newChat();
+})();
 </script>
 </body>
 </html>

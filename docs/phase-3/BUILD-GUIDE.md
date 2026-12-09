@@ -819,7 +819,7 @@ What it keeps, and what it leaves out:
 - **No `thread_id` in the request?** The API makes a new one and returns it. The client sends it back to continue.
 - **The `thread_id` comes from the client, so it's untrusted:** `max_length=64` and the pattern `^[A-Za-z0-9_-]+$` in [schemas.py](../../trailmate-agent/src/trailmate_agent/schemas.py). `test_bad_thread_ids_are_rejected` sends `"../../etc"` and gets a 422.
 
-**Why not a LangGraph checkpointer?** A checkpointer (`MemorySaver`, `SqliteSaver`, `PostgresSaver`) saves the *whole graph state* per thread, including every tool message. That's the right tool when you need to resume runs or inspect history. Here, a 30-line store that keeps exactly what the model should see was simpler and easier to explain. It lives in the process, so a restart forgets every conversation. The [retro](RETRO.md) lists the checkpointer as the next step.
+**Why not a LangGraph checkpointer?** A checkpointer (`MemorySaver`, `SqliteSaver`, `PostgresSaver`) saves the *whole graph state* per thread, including every tool message. That's the right tool when you need to resume runs or inspect history. Here, a 30-line store that keeps exactly what the model should see was simpler and easier to explain. It first lived in the process, so a restart forgot every conversation; it now saves turns in SQLite (see the note in [Day 4](#day-4-basic-chat-ui)). The [retro](RETRO.md) lists the checkpointer as the next step.
 
 `test_a_conversation_carries_across_messages` runs two streamed requests on `thread_id="t1"`: the first clarifies, the second searches, and the store holds the first exchange.
 
@@ -896,7 +896,7 @@ Real output:
 - **Storing raw user text in memory.** Store the redacted `text`, never `message`.
 - **Trusting a client's `thread_id`.** Validate its length and characters.
 - **Two requests on the same thread at once.** Both read the same old history, and the later `add_turn` wins. The UI disables Send while a reply streams, so this needs a second client to happen.
-- **Expecting memory to survive a restart.** It's in-process.
+- **Expecting a new tab to share a conversation.** Each chat is its own `thread_id`; pick it in the sidebar to continue it.
 
 ### Day 3: try it yourself
 
@@ -927,6 +927,8 @@ Real output:
 ---
 
 ## Day 4: basic chat UI
+
+> **Since upgraded.** The page now has a ChatGPT-style history sidebar and a trace panel on every answer, and conversations are saved in SQLite ([memory.py](../../trailmate-agent/src/trailmate_agent/memory.py), `GET/DELETE /conversations`). The snippets below are the original Day 4 version: the streaming, SSE parsing and `retract` handling they teach are unchanged. What the new page adds is in [trailmate-agent/README.md](../../trailmate-agent/README.md).
 
 | | |
 |---|---|

@@ -19,5 +19,5 @@ The regex classifier and `route_by_category` were replaced by one `agent` node t
 ## What I'd do next
 
 - Grade final answers too, not just decisions: check that every trail named appears in that turn's search results. That's a deterministic check that could become an output-guardrail rule.
-- Persist conversations with a LangGraph checkpointer instead of the in-process store, so they survive restarts and scale past one process.
+- ~~Persist conversations so they survive restarts~~: done, in SQLite, with each turn's trace for the chat page. Still open: a LangGraph checkpointer (every intermediate state, resumable runs) and Postgres, to scale past one process.
 - Try a larger model behind the `smart` tier and compare `decision_check.py` scores. The test harness makes that a one-line change.

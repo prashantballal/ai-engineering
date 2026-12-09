@@ -300,7 +300,7 @@ $r.Headers["X-Request-ID"]                     # → feedface0000000000000000000
 ($r.Content | ConvertFrom-Json).request_id     # → the same id
 ```
 
-You can also chat at [http://127.0.0.1:8010](http://127.0.0.1:8010). Each reply's id is in the `done` event and the `X-Request-ID` response header.
+You can also chat at [http://127.0.0.1:8010](http://127.0.0.1:8010). Each answer's trace panel shows its **Request ID** and, with `app.env` loaded, a **View in Langfuse ↗** link to its trace. The id is also in the `done` event and the `X-Request-ID` response header.
 
 ## Step 10: Follow the log trail
 

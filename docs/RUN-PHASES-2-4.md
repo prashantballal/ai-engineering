@@ -94,7 +94,7 @@ uv run trailmate-agent
 
 **Or** go through Phase 1's LiteLLM proxy. Start the proxy as in the Phase 1 guide, then run `uv run trailmate-agent`. It defaults to `:4000` and tier `smart`, but it needs the proxy key in its environment: the key lives in `trailmate-workflow/.env`, and the agent only reads a `.env` in its own folder. The [Phase 3 run guides](phase-3/RUN-ON-MAC.md) show how to load it into the shell without printing it. Without it, the proxy rejects every call and each reply is the fallback.
 
-Open **http://127.0.0.1:8010** and chat. Then measure the decisions:
+Open **http://127.0.0.1:8010** and chat. The sidebar keeps your chats (saved in `data/agent/conversations.sqlite3`), and **Show traces** opens each answer's trace. Then measure the decisions:
 
 ```bash
 cd trailmate-agent && uv run python scripts/decision_check.py --runs 2

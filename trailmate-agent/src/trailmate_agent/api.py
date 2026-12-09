@@ -3,6 +3,9 @@
     GET  /              the chat page
     POST /chat          one JSON answer
     POST /chat/stream   Server-Sent Events: start, step, token, tool, retract, done
+    GET  /conversations                 the history sidebar: newest first
+    GET  /conversations/{thread_id}     one conversation, every turn with its trace
+    DELETE /conversations/{thread_id}
     GET  /health
 
 Run:  uv run trailmate-agent        (http://127.0.0.1:8010)
@@ -15,7 +18,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Path as PathParam
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from langgraph.graph.state import CompiledStateGraph
 from sse_starlette import EventSourceResponse
@@ -35,9 +40,10 @@ from trailmate_agent.schemas import ChatRequest, ChatResponse
 from trailmate_agent.state import AgentState, initial_state
 from trailmate_agent.streaming import chat_events
 from trailmate_agent.tools import SearchClient
-from trailmate_agent.tracing import decision_record, trace_mask
+from trailmate_agent.tracing import decision_record, trace_mask, turn_details
 
 STATIC = Path(__file__).parent / "static"
+TRACE_ID_SLOT = "{trace_id}"  # the page swaps in each answer's request id (= trace id)
 log = get_logger("trailmate.agent")
 
 
@@ -50,6 +56,8 @@ def get_graph(request: Request) -> AgentGraph:
 
 
 GraphDep = Annotated[AgentGraph, Depends(get_graph)]
+# The same rule as ChatRequest.thread_id: an id can never be a path or SQL fragment.
+ThreadId = Annotated[str, PathParam(max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
 
 
 def create_app(settings: Settings | None = None, tracing: Tracing | None = None) -> FastAPI:
@@ -57,7 +65,9 @@ def create_app(settings: Settings | None = None, tracing: Tracing | None = None)
     configure_logging("trailmate-agent", settings.log_level, json=settings.log_json)
     # Langfuse is on only when LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY are set.
     tracer = tracing if tracing is not None else Tracing.from_env(mask=trace_mask)
-    store = ConversationStore(settings.history_messages)
+    store = ConversationStore(settings.conversations_db, settings.history_messages)
+    # "View in Langfuse" links on the chat page: only while traces are really being sent.
+    langfuse_url = settings.langfuse_base_url.rstrip("/") if tracer.enabled else ""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -88,8 +98,11 @@ def create_app(settings: Settings | None = None, tracing: Tracing | None = None)
         )
 
     def finished(final: AgentState, started: float) -> dict[str, Any]:
+        total_ms = round((time.perf_counter() - started) * 1000, 1)
         if not final.get("blocked"):  # a blocked message never enters the conversation
-            store.add_turn(final["thread_id"], final["text"], final["response"])
+            store.add_turn(
+                final["thread_id"], final["text"], final["response"], turn_details(final, total_ms)
+            )
         log.info(  # metadata only: never the message or the reply
             "chat",
             thread_id=final["thread_id"],
@@ -101,7 +114,7 @@ def create_app(settings: Settings | None = None, tracing: Tracing | None = None)
             fallback=final.get("fallback_used", False),
             blocked=final.get("blocked", False),
             nodes=[step["node"] for step in final.get("trace", [])],
-            total_ms=round((time.perf_counter() - started) * 1000, 1),
+            total_ms=total_ms,
         )
         return decision_record(final)
 
@@ -109,9 +122,54 @@ def create_app(settings: Settings | None = None, tracing: Tracing | None = None)
     async def ui() -> FileResponse:
         return FileResponse(STATIC / "index.html")
 
+    # The chat page's per-answer link. Langfuse v4 doesn't find traces through the short
+    # /trace/<id> route, so ask the SDK for the project-scoped URL. Building it looks the
+    # project up with the agent's own keys: a failure here also means Langfuse rejects them.
+    trace_link: dict[str, str | None] = {"template": None, "status": "off"}
+
+    def lookup_trace_link() -> None:
+        if tracer.client is None:
+            return
+        try:
+            template = tracer.client.get_trace_url(trace_id=TRACE_ID_SLOT)
+        except Exception as exc:  # wrong keys, Langfuse down, ...: no link, and say why
+            trace_link["status"] = f"error: {type(exc).__name__}"
+            log.warning("langfuse_project_lookup_failed", error=type(exc).__name__)
+            return
+        if template:
+            trace_link.update(template=template, status="ok")
+        else:
+            trace_link["status"] = "error: no project for these keys"
+
     @app.get("/health")
     async def health() -> dict[str, Any]:
-        return {"status": "ok", "tier": settings.agent_tier, "search_url": settings.search_url}
+        if tracer.enabled and trace_link["status"] != "ok":
+            await run_in_threadpool(lookup_trace_link)  # a network call: once, then kept
+        return {
+            "status": "ok",
+            "tier": settings.agent_tier,
+            "search_url": settings.search_url,
+            "langfuse_url": langfuse_url or None,
+            "langfuse_trace_url": trace_link["template"],  # "{trace_id}" = the request id
+            "langfuse_status": trace_link["status"],
+        }
+
+    @app.get("/conversations")
+    async def conversations() -> list[dict[str, Any]]:
+        return store.list_conversations()
+
+    @app.get("/conversations/{thread_id}")
+    async def conversation(thread_id: ThreadId) -> dict[str, Any]:
+        found = store.conversation(thread_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="no such conversation")
+        return found
+
+    @app.delete("/conversations/{thread_id}", status_code=204)
+    async def delete_conversation(thread_id: ThreadId) -> Response:
+        if not store.delete(thread_id):
+            raise HTTPException(status_code=404, detail="no such conversation")
+        return Response(status_code=204)
 
     @app.post("/chat")
     async def chat(body: ChatRequest, graph: GraphDep) -> ChatResponse:

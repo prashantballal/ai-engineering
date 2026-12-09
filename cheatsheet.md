@@ -809,10 +809,10 @@ START → receive → input_guardrail ─(blocked)→ blocked_reply ────
 | Close call | `close_call = top1.score - top2.score < 1.0` is passed to the model, which then describes both options and asks the user to pick | `summarize_results` in [tools.py](trailmate-agent/src/trailmate_agent/tools.py) |
 | Ambiguity strategies | (1) clarifying question for vague requests; (2) disambiguate between close results; (3) state an assumption if picking anyway | [prompts.py](trailmate-agent/src/trailmate_agent/prompts.py) |
 | Grounding prompt | "You know NO trails yourself: every trail name and fact must come from search_trails results" | [prompts.py](trailmate-agent/src/trailmate_agent/prompts.py) |
-| Multi-turn memory | `ConversationStore` keyed by `thread_id`: the last 12 messages (normalized and redacted user text + final replies), LRU over 1000 threads, in-process only. Tool calls aren't kept. Blocked messages never enter history | [memory.py](trailmate-agent/src/trailmate_agent/memory.py), [api.py](trailmate-agent/src/trailmate_agent/api.py) |
+| Multi-turn memory | `ConversationStore` keyed by `thread_id`: the last 12 messages (normalized and redacted user text + final replies), LRU over 1000 threads, saved in SQLite (`data/agent/conversations.sqlite3`) with each turn's trace for the page. Tool calls aren't replayed to the model. Blocked messages never enter history | [memory.py](trailmate-agent/src/trailmate_agent/memory.py), [api.py](trailmate-agent/src/trailmate_agent/api.py) |
 | Tool failure ≠ user failure | Search down → an error `ToolMessage` to the model, which tells the user honestly; model down → a fixed `FALLBACK_REPLY` | [nodes.py](trailmate-agent/src/trailmate_agent/nodes.py) |
 | Streaming | SSE `start`/`step`/`token`/`tool`/`retract`/`done`; `tool` events (`start`, `done` with result names and close_call, `error`) let the UI show "searching…". A StreamGuard per agent step | [streaming.py](trailmate-agent/src/trailmate_agent/streaming.py), `emit_tool` in [nodes.py](trailmate-agent/src/trailmate_agent/nodes.py) |
-| Chat UI | One HTML file: `fetch` POST + `response.body.getReader()` + `TextDecoder`, handles `retract`, keeps a `thread_id` per tab | [static/index.html](trailmate-agent/src/trailmate_agent/static/index.html) |
+| Chat UI | One HTML file: `fetch` POST + `response.body.getReader()` + `TextDecoder`, handles `retract`. History sidebar from `GET /conversations`; a trace panel per answer built from `step`/`tool`/`done` events plus the saved turn; "View in Langfuse" links by request id | [static/index.html](trailmate-agent/src/trailmate_agent/static/index.html) |
 | Decision eval | 8 cases × N runs; prints expected vs actual first decision | [scripts/decision_check.py](trailmate-agent/scripts/decision_check.py) |
 
 ```python
@@ -1186,7 +1186,7 @@ Answer without notes. If you can't, the linked section above has the answer.
 | Phase 0: app `Dockerfile`, test database | No Dockerfile; compose runs only infrastructure (Postgres, Langfuse); tests use fakes, not a test DB |
 | Phase 0: git branching / PR / `v1.0` tag | Process only. Phases 2–4 are still uncommitted on `master`: create a branch and open a PR for them |
 | Phase 1: the live LiteLLM proxy check | Open: verify what LiteLLM reports as `model` ([Closing the live proxy check](docs/phase-1/BUILD-GUIDE.md#closing-the-live-proxy-check)) |
-| Phase 3: LangGraph checkpointer | Memory is a custom in-process `ConversationStore`, lost on restart |
+| Phase 3: LangGraph checkpointer | Memory is a custom `ConversationStore` in SQLite: it survives restarts, but keeps only final turns (not every intermediate state) and one process's file |
 | Phase 4: a real trace in the Langfuse UI | **Never run** (no Docker); spans verified only with an in-memory OpenTelemetry exporter |
 | Phase 4: tracing in search and embedder | They log with the request id but send no Langfuse spans; only the workflow and agent trace |
 | Phase 4: Java service in Langfuse | Log correlation only (MDC + Feign forwarder), no tracing |
